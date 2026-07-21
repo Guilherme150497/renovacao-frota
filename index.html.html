@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Renovação de Frota · Cobeb</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<style>
+:root{
+  --ink:#161A1F;
+  --ink-soft:#4A535C;
+  --surface:#FFFFFF;
+  --bg:#EEF1F3;
+  --graphite:#20242B;
+  --graphite-2:#2A3038;
+  --line:#DCE2E7;
+  --line-soft:#EAEEF1;
+  --amber:#F2A93B;
+  --amber-dark:#B9791C;
+  --blue:#2F6FED;
+  --blue-soft:#EAF1FF;
+  --green:#2E9E6D;
+  --green-soft:#E4F6EE;
+  --red:#D64545;
+  --red-soft:#FCEAEA;
+  --font-display:'Oswald',sans-serif;
+  --font-body:'Inter',system-ui,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:var(--font-body);
+  color:var(--ink);
+  background:var(--bg);
+  font-size:14px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--amber);color:var(--graphite);}
+
+.lane{
+  height:10px;
+  background-image:repeating-linear-gradient(90deg,var(--amber) 0 24px, transparent 24px 44px);
+  opacity:.9;
+}
+
+.console{
+  background:var(--graphite);
+  color:#fff;
+  padding:18px 28px 0 28px;
+  position:sticky;
+  top:0;
+  z-index:50;
+}
+.console-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding-bottom:14px;
+}
+.brand{
+  display:flex;
+  align-items:baseline;
+  gap:10px;
+}
+.brand-mark{
+  font-family:var(--font-display);
+  font-weight:600;
+  letter-spacing:.04em;
+  font-size:22px;
+  text-transform:uppercase;
+  color:#fff;
+}
+.brand-mark span{color:var(--amber);}
+.brand-sub{
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:#9AA4AE;
+  letter-spacing:.03em;
+}
+.status-pill{
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:#B9C2CA;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 12px;
+  border:1px solid #3A414B;
+  border-radius:99px;
+}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(46,158,109,.25);}
+.status-dot.saving{background:var(--amber);box-shadow:0 0 0 3px rgba(242,169,59,.25);}
+
+.tabs{
+  display:flex;
+  gap:2px;
+  padding-top:6px;
+}
+.tab-btn{
+  font-family:var(--font-display);
+  text-transform:uppercase;
+  letter-spacing:.03em;
+  font-size:14px;
+  color:#AEB6BE;
+  background:transparent;
+  border:none;
+  padding:11px 18px;
+  cursor:pointer;
+  border-bottom:3px solid transparent;
+  transition:color .15s, border-color .15s;
+}
+.tab-btn:hover{color:#fff;}
+.tab-btn.active{color:#fff;border-bottom-color:var(--amber);}
+
+.wrap{max-width:1360px;margin:0 auto;padding:26px 28px 70px 28px;}
+.view{display:none;}
+.view.active{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+h1.page-title{
+  font-family:var(--font-display);
+  font-size:28px;
+  text-transform:uppercase;
+  letter-spacing:.02em;
+  margin:0 0 4px 0;
+  color:var(--ink);
+}
+.page-sub{color:var(--ink-soft);margin:0 0 22px 0;font-size:13.5px;max-width:820px;}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:20px;
+}
+.card + .card{margin-top:18px;}
+.card-title{
+  font-family:var(--font-display);
+  text-transform:uppercase;
+  letter-spacing:.02em;
+  font-size:15px;
+  margin:0 0 14px 0;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.card-title .n{
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:#fff;
+  background:var(--graphite-2);
+  padding:2px 7px;
+  border-radius:5px;
+}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;}
+.kpi{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:16px 18px;
+  position:relative;
+  overflow:hidden;
+}
+.kpi::before{
+  content:'';
+  position:absolute;top:0;left:0;bottom:0;width:4px;background:var(--amber);
+}
+.kpi.blue::before{background:var(--blue);}
+.kpi.green::before{background:var(--green);}
+.kpi.red::before{background:var(--red);}
+.kpi-label{font-size:11.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.03em;font-family:var(--font-mono);}
+.kpi-value{font-family:var(--font-display);font-size:30px;margin-top:4px;}
+.kpi-note{font-size:11.5px;color:var(--ink-soft);margin-top:2px;}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{
+  text-align:left;
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  text-transform:uppercase;
+  letter-spacing:.03em;
+  color:#fff;
+  background:var(--graphite-2);
+  padding:9px 10px;
+  position:sticky;top:0;
+  white-space:nowrap;
+}
+thead th:first-child{border-top-left-radius:6px;}
+thead th:last-child{border-top-right-radius:6px;}
+tbody td{padding:8px 10px;border-bottom:1px solid var(--line-soft);white-space:nowrap;}
+tbody tr:hover{background:#F8FAFB;}
+.num{font-family:var(--font-mono);text-align:right;font-variant-numeric:tabular-nums;}
+.tbl-scroll{overflow:auto;max-width:100%;border-radius:6px;border:1px solid var(--line);}
+
+.plate{
+  display:inline-flex;
+  align-items:stretch;
+  font-family:var(--font-mono);
+  font-weight:600;
+  font-size:12px;
+  border-radius:5px;
+  overflow:hidden;
+  border:1px solid #B7BEC4;
+  box-shadow:0 1px 0 rgba(0,0,0,.05);
+}
+.plate .flag{background:var(--blue);width:8px;}
+.plate .txt{background:#F4F6F7;color:var(--ink);padding:3px 7px 3px 6px;letter-spacing:.04em;}
+
+.badge{
+  display:inline-block;
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  text-transform:uppercase;
+  letter-spacing:.02em;
+  padding:3px 8px;
+  border-radius:5px;
+  font-weight:600;
+}
+.badge.tipo-caminhao{background:var(--blue-soft);color:#1D4EAD;}
+.badge.tipo-cavalo{background:#FBEFE0;color:var(--amber-dark);}
+.badge.ok{background:var(--green-soft);color:#1D7A50;}
+.badge.trigger{background:var(--red-soft);color:#A83030;}
+.badge.year-2026{background:var(--red-soft);color:#A83030;}
+.badge.year-2027{background:#FBEFE0;color:var(--amber-dark);}
+.badge.year-future{background:var(--green-soft);color:#1D7A50;}
+.badge.manual{background:var(--graphite-2);color:#fff;}
+
+.btn{
+  font-family:var(--font-body);
+  font-weight:600;
+  font-size:13px;
+  border:1px solid var(--line);
+  background:var(--surface);
+  color:var(--ink);
+  padding:8px 14px;
+  border-radius:7px;
+  cursor:pointer;
+  transition:.15s;
+}
+.btn:hover{border-color:#B9C2CA;background:#F8FAFB;}
+.btn.primary{background:var(--graphite);color:#fff;border-color:var(--graphite);}
+.btn.primary:hover{background:var(--graphite-2);}
+.btn.amber{background:var(--amber);border-color:var(--amber);color:#3A2A05;}
+.btn.amber:hover{background:#e09c2f;}
+.btn.danger{color:var(--red);}
+.btn.danger:hover{background:var(--red-soft);border-color:var(--red);}
+.btn.sm{padding:5px 10px;font-size:12px;}
+
+input[type=text],input[type=number],select{
+  font-family:var(--font-body);
+  font-size:13px;
+  padding:6px 8px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:#fff;
+  color:var(--ink);
+  width:100%;
+}
+input[type=number]{font-family:var(--font-mono);}
+input:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue);}
+label.field-label{font-size:11.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.02em;font-family:var(--font-mono);display:block;margin-bottom:4px;}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+
+.info-box{
+  background:var(--blue-soft);
+  border:1px solid #C9DBFA;
+  border-radius:8px;
+  padding:14px 16px;
+  font-size:12.8px;
+  color:#1D3E7A;
+  margin-bottom:16px;
+}
+.info-box b{color:#122A54;}
+.note{font-size:11.5px;color:var(--ink-soft);font-style:italic;margin-top:8px;}
+
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap;}
+.search-input{max-width:260px;}
+.filter-group{display:flex;gap:6px;}
+.filter-btn{
+  font-family:var(--font-mono);font-size:11.5px;text-transform:uppercase;
+  padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink-soft);
+}
+.filter-btn.active{background:var(--graphite);color:#fff;border-color:var(--graphite);}
+
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(20,24,29,.55);
+  display:none;align-items:center;justify-content:center;z-index:100;
+  padding:20px;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:#fff;border-radius:12px;max-width:760px;width:100%;max-height:88vh;overflow:auto;
+  padding:24px;
+}
+.modal h2{font-family:var(--font-display);text-transform:uppercase;margin:0 0 16px 0;font-size:20px;}
+.modal-close{float:right;background:none;border:none;font-size:20px;cursor:pointer;color:var(--ink-soft);}
+
+.year-cost-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px;}
+.year-cost-cell label{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);}
+
+.grupo-toggle{
+  display:flex;gap:8px;padding:12px 0 14px 0;
+}
+.grupo-btn{
+  font-family:var(--font-body);font-weight:600;font-size:13px;color:#C7CDD3;
+  background:var(--graphite-2);border:1px solid #3A414B;border-radius:8px;
+  padding:9px 16px;cursor:pointer;text-align:left;transition:.15s;
+}
+.grupo-btn .grupo-sub{display:block;font-family:var(--font-mono);font-weight:400;font-size:10.5px;color:#8A929B;margin-top:2px;text-transform:none;letter-spacing:0;}
+.grupo-btn:hover{border-color:#5A626C;}
+.grupo-btn.active{background:var(--amber);color:#3A2A05;border-color:var(--amber);}
+.grupo-btn.active .grupo-sub{color:#5C4210;}
+
+.badge.tipo-moto{background:#E9F7EC;color:#1E7A3C;}
+.badge.tipo-carro{background:#EAF1FF;color:#1D4EAD;}
+.badge.tipo-empilhadeira{background:#F3ECFB;color:#6A2FB8;}
+
+.badge.plano-pendente{background:#F1EFEA;color:#6B6156;}
+.badge.plano-aprovado{background:var(--green-soft);color:#1D7A50;}
+.badge.plano-adiado{background:#FBEFE0;color:var(--amber-dark);}
+.badge.plano-removido{background:var(--red-soft);color:#A83030;}
+
+.plano-item{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+}
+.plano-item.is-aprovado{border-left:4px solid var(--green);}
+.plano-item.is-adiado{border-left:4px solid var(--amber);}
+.plano-item.is-removido{border-left:4px solid var(--red);opacity:.75;}
+.plano-item.is-pendente{border-left:4px solid #D8DDE2;}
+.plano-item .plano-info{flex:1;min-width:220px;}
+.plano-item .plano-info .modelo{font-weight:600;font-size:13.5px;}
+.plano-item .plano-meta{font-size:11.5px;color:var(--ink-soft);font-family:var(--font-mono);margin-top:2px;}
+.plano-item .plano-nota{font-size:12px;color:var(--ink-soft);font-style:italic;margin-top:4px;max-width:420px;}
+.plano-item .plano-actions{display:flex;gap:6px;flex-wrap:wrap;}
+
+.plano-year-summary{
+  display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:16px;
+  font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);
+}
+.plano-year-summary b{color:var(--ink);font-family:var(--font-display);font-size:15px;}
+
+.tip-box{
+  position:fixed;
+  z-index:500;
+  max-width:280px;
+  background:var(--graphite);
+  color:#EDEFF1;
+  font-family:var(--font-body);
+  font-size:12.2px;
+  line-height:1.45;
+  padding:10px 12px;
+  border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.25);
+  pointer-events:none;
+  opacity:0;
+  transform:translateY(4px);
+  transition:opacity .12s ease, transform .12s ease;
+}
+.tip-box.show{opacity:1;transform:translateY(0);}
+.tip-box b{color:var(--amber);}
+
+[data-tip]{cursor:help;position:relative;}
+.detail-card[data-tip] .lbl, th[data-tip]{
+  border-bottom:1px dotted #9AA4AE;
+}
+th[data-tip]{color:#fff;}
+.detail-card[data-tip]:hover .lbl{border-bottom-color:var(--amber);}
+
+.detail-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px;}
+.detail-head .plate{font-size:15px;padding:2px 2px;}
+.detail-head .plate .txt{padding:5px 10px;}
+.detail-modelo{font-family:var(--font-display);font-size:19px;text-transform:uppercase;}
+.detail-sub{font-size:12px;color:var(--ink-soft);margin:2px 0 18px 0;}
+
+.detail-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:6px;}
+.detail-card{background:#F8FAFB;border:1px solid var(--line);border-radius:8px;padding:12px 14px;}
+.detail-card .lbl{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;color:var(--ink-soft);letter-spacing:.03em;}
+.detail-card .val{font-family:var(--font-display);font-size:19px;margin-top:3px;}
+.detail-card .sub{font-size:11px;color:var(--ink-soft);margin-top:1px;}
+
+.detail-section{margin-top:22px;}
+.detail-section h3{font-family:var(--font-display);text-transform:uppercase;font-size:14.5px;margin:0 0 10px 0;letter-spacing:.02em;border-bottom:2px solid var(--line);padding-bottom:6px;}
+
+tr.tl-trigger td{background:var(--red-soft);}
+tr.tl-current td{box-shadow:inset 3px 0 0 var(--amber);}
+.mini-flag{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;}
+.mini-flag.on{background:var(--red);}
+.mini-flag.off{background:var(--green);}
+
+.conclusao-box{background:var(--graphite);color:#fff;border-radius:10px;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;}
+.conclusao-box .lbl{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;color:#AEB6BE;letter-spacing:.03em;}
+.conclusao-box .val{font-family:var(--font-display);font-size:26px;}
+.conclusao-box .val .sep{color:var(--amber);margin:0 10px;}
+
+.divider-lane{margin:26px 0;}
+
+.chip-row{display:flex;gap:6px;flex-wrap:wrap;}
+.chip{
+  font-family:var(--font-mono);font-size:11px;background:#F4F6F7;border:1px solid var(--line);
+  padding:4px 9px;border-radius:99px;color:var(--ink-soft);
+}
+.chip b{color:var(--ink);}
+
+.calendar-year{border-left:3px solid var(--line);padding-left:14px;margin-bottom:16px;}
+.calendar-year.y2026{border-color:var(--red);}
+.calendar-year.y2027{border-color:var(--amber);}
+.calendar-year h4{font-family:var(--font-display);text-transform:uppercase;margin:0 0 8px 0;font-size:15px;}
+.calendar-year .plates{display:flex;gap:6px;flex-wrap:wrap;}
+
+footer.foot{
+  text-align:center;color:var(--ink-soft);font-size:11.5px;padding:30px 0 10px 0;font-family:var(--font-mono);
+}
+
+@media (max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}
+}
+
+</style>
+</head>
+<body>
+<div id="tipBox" class="tip-box"></div>
+
+<div class="console">
+  <div class="console-top">
+    <div class="brand">
+      <div class="brand-mark">RENOVAÇÃO DE FROTA<span> · </span>COBEB</div>
+      <div class="brand-sub">ESTUDO DE CAPEX &middot; CAMINHÕES E CAVALOS MECÂNICOS</div>
+    </div>
+    <div class="status-pill"><span class="status-dot" id="saveDot"></span><span id="saveLabel">salvo neste navegador</span></div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-view="resumo">Resumo</button>
+    <button class="tab-btn" data-view="premissas">Premissas</button>
+    <button class="tab-btn" data-view="classificacao">Classificação</button>
+    <button class="tab-btn" data-view="frota">Frota &amp; Dados</button>
+    <button class="tab-btn" data-view="analise">Análise</button>
+    <button class="tab-btn" data-view="plano">Plano de Aprovação</button>
+  </div>
+  <div class="grupo-toggle" id="grupoToggle">
+    <button class="grupo-btn active" data-grupo="Pesada">Frota Pesada <span class="grupo-sub">caminhões &amp; cavalos mecânicos</span></button>
+    <button class="grupo-btn" data-grupo="Leve">Frota Leve <span class="grupo-sub">motos, carros &amp; empilhadeiras</span></button>
+  </div>
+</div>
+<div class="lane"></div>
+
+<div class="wrap">
+
+  <!-- ================= RESUMO ================= -->
+  <div class="view active" id="view-resumo">
+    <h1 class="page-title">Resumo do estudo</h1>
+    <p class="page-sub">Gatilhos de renovação e capex necessário, por ano e por tipo de operação — atualizado automaticamente a cada alteração na Frota ou nas Premissas.</p>
+
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="card">
+      <h3 class="card-title">Calendário de renovação <span class="n" id="calYearsN"></span></h3>
+      <div id="calendarBox"></div>
+      <p class="note">2026 está travado para as renovações já decididas (ver Premissas → Renovações confirmadas). O restante da frota só entra a partir do ano definido em "Ano mínimo para novas renovações".</p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Capex por ano e tipo de operação</h3>
+      <div style="max-width:900px;margin:0 auto;"><canvas id="capexChart" height="110"></canvas></div>
+    </div>
+
+    <div class="grid-3" id="resumoTipoCards"></div>
+
+    <div class="card">
+      <h3 class="card-title">Retorno do capex — economia anualizada trocando os veículos recomendados</h3>
+      <p class="note" style="margin-top:0;">Soma, para os veículos com renovação recomendada no horizonte, a diferença entre o custo de manter (depreciação + manutenção do próprio veículo) e o custo médio de um 0km (depreciação + manutenção esperada). É o mesmo cálculo de CAM × CAN de cada veículo (aba Análise → "ver tudo"), somado.</p>
+      <div class="kpi-grid" id="roiCapexGrid"></div>
+      <div id="roiCapexMsg"></div>
+    </div>
+
+    <div class="info-box" style="margin-top:18px;">
+      <b>Como o capex é estimado:</b> usamos o preço 0km de referência do modelo (aba Premissas) como proxy do investimento de reposição — não descontamos o valor de venda do veículo usado, nem projetamos inflação de preço entre os anos. Ajuste os preços de referência a qualquer momento na aba Premissas.
+    </div>
+  </div>
+
+  <!-- ================= PREMISSAS ================= -->
+  <div class="view" id="view-premissas">
+    <h1 class="page-title">Premissas do estudo</h1>
+    <p class="page-sub">Todos os parâmetros usados no cálculo do gatilho de renovação. Edite livremente — o estudo inteiro recalcula na hora, e fica salvo neste navegador.</p>
+
+    <div class="card">
+      <h3 class="card-title">Parâmetros gerais</h3>
+      <div class="grid-3">
+        <div><label class="field-label">Ano atual (base do estudo)</label><input type="number" id="pAnoAtual"></div>
+        <div><label class="field-label">Anos de projeção à frente</label><input type="number" id="pAnosProjecao"></div>
+        <div><label class="field-label">Ano mínimo para novas renovações</label><input type="number" id="pAnoMinimo"></div>
+      </div>
+      <p class="note">"Ano mínimo para novas renovações" trava o quanto antes qualquer veículo (sem renovação já confirmada) pode entrar no plano de capex. Hoje está em <b id="anoMinimoEcho"></b> porque o capex de 2026 já foi decidido para as placas confirmadas abaixo.</p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Renovações já confirmadas (override manual)</h3>
+      <p class="note" style="margin-top:0;">Essas placas entram no ano indicado independentemente do gatilho calculado. Use isso sempre que uma renovação já estiver decidida/orçada.</p>
+      <div class="toolbar">
+        <div></div>
+        <button class="btn amber sm" id="btnAddOverride">+ Confirmar renovação de um veículo</button>
+      </div>
+      <div class="tbl-scroll"><table id="tblOverrides"></table></div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Gatilho de renovação por tipo de operação</h3>
+      <div class="tbl-scroll"><table id="tblGatilhos"></table></div>
+      <p class="note">Aciona-se a renovação quando o custo de manutenção do ano ultrapassa o % definido do valor de mercado atual do veículo, OU quando idade/km atingem o limite operacional — o que vier primeiro. Cavalos mecânicos (uso intensivo em rodovia) têm limite de idade menor e limite de km maior que caminhões (uso urbano/regional).</p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Preços de referência (0km) por modelo</h3>
+      <div class="toolbar">
+        <div></div>
+        <button class="btn sm" id="btnAddModelo">+ Novo modelo</button>
+      </div>
+      <div class="tbl-scroll"><table id="tblPrecos"></table></div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Teto anual de renovações (capital disponível)</h3>
+      <p class="note" style="margin-top:0;">Quantos veículos de cada tipo dá pra trocar por ano, considerando o capital disponível. Quando mais veículos disparam o gatilho num ano do que o teto permite, os excedentes são empurrados para o(s) ano(s) seguinte(s), priorizando renovações já confirmadas e depois os veículos com maior índice manutenção/valor. Deixe em branco para não limitar o tipo.</p>
+      <div class="tbl-scroll"><table id="tblTetoAnual"></table></div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Curva de depreciação (valor residual × idade)</h3>
+      <div class="tbl-scroll"><table id="tblDepreciacao"></table></div>
+      <p class="note">Curva estimada com padrão típico de depreciação de caminhões pesados no Brasil (queda acentuada nos 3 primeiros anos, estabilizando a partir do 8º–10º ano). Ajuste com dados reais de venda/avaliação da frota quando disponíveis. Idades acima da última linha usam o valor residual da última linha.</p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Custo de manutenção esperado de um veículo 0km (por tipo)</h3>
+      <p class="note" style="margin-top:0;">Usado no cálculo de ROI/payback: quanto custaria manter, por ano, um veículo novo no lugar deste. Baseado no custo médio observado nos veículos mais novos de cada tipo.</p>
+      <div class="tbl-scroll"><table id="tblCustoNovo"></table></div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Como os gatilhos foram calibrados <span class="n" id="calibGrupoLabel"></span></h3>
+      <p class="note" style="margin-top:0;">Índice manutenção/valor médio observado por idade, calculado a partir da própria frota atual. É a evidência por trás do % limite de cada tipo — quanto mais cedo esse índice sobe consistentemente, mais cedo o gatilho deveria disparar.</p>
+      <div class="tbl-scroll"><table id="tblCalibragem"></table></div>
+    </div>
+
+    <div class="toolbar" style="margin-top:6px;">
+      <button class="btn danger" id="btnResetAll">Restaurar dados e premissas originais</button>
+      <div></div>
+    </div>
+  </div>
+
+  <!-- ================= CLASSIFICAÇÃO ================= -->
+  <div class="view" id="view-classificacao">
+    <h1 class="page-title">Classificação da frota</h1>
+    <p class="page-sub" id="classPageSub">Como cada modelo de veículo cadastrado hoje na frota foi classificado por tipo de operação.</p>
+    <div class="info-box" id="classInfoBox"></div>
+    <div class="card">
+      <h3 class="card-title">Modelos na frota atual <span class="n" id="classN"></span></h3>
+      <div class="tbl-scroll"><table id="tblClassificacao"></table></div>
+    </div>
+  </div>
+
+  <!-- ================= FROTA ================= -->
+  <div class="view" id="view-frota">
+    <h1 class="page-title">Frota &amp; dados de manutenção</h1>
+    <p class="page-sub">Base editável de todos os veículos. Atualize km, ano, custos de manutenção por ano, ou cadastre um veículo novo — tudo se propaga automaticamente para Análise e Resumo.</p>
+    <div class="toolbar">
+      <input type="text" class="search-input" id="frotaSearch" placeholder="Buscar por placa ou modelo...">
+      <div class="filter-group" id="frotaFilter">
+        <button class="filter-btn active" data-tipo="todos">Todos</button>
+        <button class="filter-btn" data-tipo="Caminhão">Caminhões</button>
+        <button class="filter-btn" data-tipo="Cavalo Mecânico">Cavalos</button>
+      </div>
+      <button class="btn amber" id="btnAddVeiculo">+ Adicionar veículo</button>
+    </div>
+    <div class="card" style="padding:0;">
+      <div class="tbl-scroll"><table id="tblFrota"></table></div>
+    </div>
+  </div>
+
+  <!-- ================= ANALISE ================= -->
+  <div class="view" id="view-analise">
+    <h1 class="page-title">Análise de renovação</h1>
+    <p class="page-sub">Idade, quilometragem, custo de manutenção, valor de mercado estimado e gatilho calculado — veículo a veículo.</p>
+    <div class="toolbar">
+      <input type="text" class="search-input" id="analiseSearch" placeholder="Buscar por placa ou modelo...">
+      <div class="filter-group" id="analiseFilter">
+        <button class="filter-btn active" data-tipo="todos">Todos</button>
+        <button class="filter-btn" data-tipo="Caminhão">Caminhões</button>
+        <button class="filter-btn" data-tipo="Cavalo Mecânico">Cavalos</button>
+      </div>
+      <div>
+        <label class="field-label" style="margin-bottom:2px;">Ano de execução</label>
+        <select id="analiseFilterAno" style="width:180px;"></select>
+      </div>
+      <div class="filter-group" id="analiseSort">
+        <button class="filter-btn active" data-sort="ano">Ordenar por ano de renovação</button>
+        <button class="filter-btn" data-sort="indice">Ordenar por índice manut./valor</button>
+      </div>
+    </div>
+    <div class="card" style="padding:0;">
+      <div class="tbl-scroll"><table id="tblAnalise"></table></div>
+    </div>
+  </div>
+
+  <!-- ================= PLANO DE APROVAÇÃO ================= -->
+  <div class="view" id="view-plano">
+    <h1 class="page-title">Plano de aprovação</h1>
+    <p class="page-sub">Revise, ano a ano, a sugestão do modelo (gatilho + teto de capital) e confirme, adie ou remova cada veículo do plano — com uma observação de por quê. O que ficar aprovado/adiado aqui é o que conta no Resumo.</p>
+
+    <div class="card">
+      <div class="toolbar" style="margin-bottom:0;">
+        <div class="filter-group" id="planoAnoTabs"></div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div id="planoProgresso" class="chip-row"></div>
+          <button class="btn amber sm" id="btnAprovarTodosPendentes">✓ Aprovar todos pendentes deste ano</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="planoLista"></div>
+  </div>
+
+</div>
+
+<!-- Modal: adiar/remover veiculo do plano -->
+<div class="modal-overlay" id="modalPlanoAcao">
+  <div class="modal" style="max-width:480px;">
+    <button class="modal-close" id="closeModalPlanoAcao">&times;</button>
+    <h2 id="modalPlanoAcaoTitle">Adiar veículo</h2>
+    <div id="modalPlanoAcaoAnoField" style="margin-bottom:12px;">
+      <label class="field-label">Novo ano planejado</label>
+      <select id="planoNovoAno"></select>
+    </div>
+    <div>
+      <label class="field-label">Observação (motivo)</label>
+      <textarea id="planoNota" rows="3" style="width:100%;font-family:'Inter',sans-serif;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:6px;" placeholder="Ex: problema pontual de manutenção, não reflete necessidade real de troca."></textarea>
+    </div>
+    <div class="toolbar" style="margin-top:16px;">
+      <div></div>
+      <button class="btn primary" id="btnSalvarPlanoAcao">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<footer class="foot">ESTUDO DE RENOVAÇÃO DE FROTA &middot; DADOS SALVOS LOCALMENTE NESTE NAVEGADOR (por conta do Claude) &middot; CONFIRA A ABA PREMISSAS ANTES DE USAR PARA DECISÃO DE CAPEX</footer>
+
+<!-- Modal: editar/adicionar veiculo -->
+<div class="modal-overlay" id="modalVeiculo">
+  <div class="modal">
+    <button class="modal-close" id="closeModalVeiculo">&times;</button>
+    <h2 id="modalVeiculoTitle">Editar veículo</h2>
+    <div class="grid-3">
+      <div><label class="field-label">Placa</label><input type="text" id="mvPlaca"></div>
+      <div><label class="field-label">Ano de fabricação</label><input type="number" id="mvAno"></div>
+      <div><label class="field-label">KM atual</label><input type="number" id="mvKm"></div>
+    </div>
+    <div class="grid-3" style="margin-top:12px;">
+      <div><label class="field-label">Grupo de frota</label>
+        <select id="mvGrupo"><option value="Pesada">Frota Pesada</option><option value="Leve">Frota Leve</option></select>
+      </div>
+      <div><label class="field-label">Tipo de operação</label>
+        <select id="mvTipo"></select>
+      </div>
+      <div><label class="field-label">Unidade / base</label><input type="text" id="mvUnidade" placeholder="ex: P2A, P3A, LP..."></div>
+    </div>
+    <div class="grid-2" style="margin-top:12px;">
+      <div><label class="field-label">Modelo (texto original)</label><input type="text" id="mvModelo"></div>
+      <div><label class="field-label">Modelo canônico (define preço 0km e depreciação)</label>
+        <select id="mvCanonico"></select>
+      </div>
+    </div>
+    <div style="margin-top:16px;">
+      <label class="field-label">Custos de manutenção por ano (R$)</label>
+      <div class="year-cost-grid" id="mvCostsGrid"></div>
+      <button class="btn sm" id="btnAddYear" style="margin-top:10px;">+ Adicionar ano</button>
+    </div>
+    <div class="toolbar" style="margin-top:20px;">
+      <button class="btn danger" id="btnDeleteVeiculo">Excluir veículo</button>
+      <button class="btn primary" id="btnSaveVeiculo">Salvar veículo</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: detalhe da analise -->
+<div class="modal-overlay" id="modalDetalhe">
+  <div class="modal" style="max-width:960px;">
+    <button class="modal-close" id="closeModalDetalhe">&times;</button>
+    <div id="detalheHeader"></div>
+    <div class="detail-grid" id="detalheResumoCards"></div>
+    <div class="detail-section">
+      <h3>Histórico de custo de manutenção</h3>
+      <div class="tbl-scroll"><table id="tblDetalheHistorico"></table></div>
+    </div>
+    <div class="detail-section">
+      <h3>Projeção ano a ano — gatilhos de renovação</h3>
+      <p class="note" style="margin:0 0 10px 0;">Cada ano é reavaliado contra os 3 critérios do gatilho (idade, km, custo de manutenção ÷ valor de mercado). Basta um critério "aciona" para o veículo entrar no plano naquele ano.</p>
+      <div class="tbl-scroll"><table id="tblDetalheTimeline"></table></div>
+    </div>
+    <div class="detail-section">
+      <h3>ROI de renovação — quanto economizo trocando agora?</h3>
+      <p class="note" style="margin:0 0 10px 0;">Compara o custo de manter este veículo mais um ano (depreciação que ele vai sofrer + manutenção) com o custo médio de ter um veículo 0km no lugar (depreciação média dele nos primeiros anos + manutenção esperada). Depreciação entra dos dois lados, para ser uma comparação justa.</p>
+      <div class="detail-grid" id="detalheRoiCards"></div>
+      <div id="detalheRoiMsg"></div>
+    </div>
+    <div class="detail-section" id="detalheConclusaoBox"></div>
+  </div>
+</div>
+
+<!-- Modal: confirmar renovacao -->
+<div class="modal-overlay" id="modalOverride">
+  <div class="modal" style="max-width:440px;">
+    <button class="modal-close" id="closeModalOverride">&times;</button>
+    <h2>Confirmar renovação</h2>
+    <div><label class="field-label">Veículo (placa)</label><select id="ovPlaca"></select></div>
+    <div style="margin-top:12px;"><label class="field-label">Ano confirmado de renovação</label><input type="number" id="ovAno"></div>
+    <div class="toolbar" style="margin-top:20px;">
+      <div></div>
+      <button class="btn primary" id="btnSaveOverride">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_VEHICLES = [{"id": "v1", "placa": "RFE2I54", "modelo": "AXOR 2544", "modeloCanonico": "MB AXOR 2544", "tipo": "Cavalo Mecânico", "ano": 2020, "km": 399891, "costs": {"2020": 2958.18, "2021": 22860.12, "2022": 32042.07, "2023": 44235.77, "2024": 30252.19, "2025": 27997.69, "2026": 36740.67}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v2", "placa": "PXI0J88", "modelo": "VW / 10.160 DELIVERY 6X2", "modeloCanonico": "VW 10.160 DELIVERY", "tipo": "Caminhão", "ano": 2015, "km": 250732, "costs": {"2019": 9848.4, "2020": 7351.54, "2021": 13102.54, "2022": 15229.72, "2023": 21664.34, "2024": 11464.62, "2025": 32988.67, "2026": 17950.79}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v3", "placa": "QQA9319", "modelo": "VW / 17.230 CRM", "modeloCanonico": "VW 17.230", "tipo": "Caminhão", "ano": 2018, "km": 207256, "costs": {"2019": 5123.36, "2020": 5491.43, "2021": 12474.2, "2022": 9492.83, "2023": 62150.3, "2024": 5406, "2025": 14888.16, "2026": 10351.58}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v4", "placa": "RTJ1G68", "modelo": "VW/ 28.460 METEOR 6X2", "modeloCanonico": "VW METEOR 28.460", "tipo": "Cavalo Mecânico", "ano": 2022, "km": 383102, "costs": {"2022": 17246.46, "2023": 32647.06, "2024": 29922.46, "2025": 31754.5, "2026": 7440.56}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v5", "placa": "QNO8959", "modelo": "MB/1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2017, "km": 317542, "costs": {"2017": 1194.9, "2018": 5284.9, "2019": 5146.76, "2020": 9354.67, "2021": 3552.91, "2022": 9557.7, "2023": 18822.64, "2024": 24243.67, "2025": 24905.61, "2026": 5285.67}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v6", "placa": "QPK9991", "modelo": "VW / 23.230", "modeloCanonico": "VW 23.230", "tipo": "Caminhão", "ano": 2017, "km": 264217, "costs": {"2018": 3020.6, "2019": 1583.31, "2020": 1032.5, "2021": 2376, "2022": 6694.9, "2023": 9169.62, "2024": 70067.51, "2025": 9072.55, "2026": 3738.92}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v7", "placa": "PXI0990", "modelo": "VW / 10.160 DELIVERY 6X2", "modeloCanonico": "VW 10.160 DELIVERY", "tipo": "Caminhão", "ano": 2015, "km": 247804, "costs": {"2019": 9458.92, "2020": 9268.15, "2021": 13500.78, "2022": 9261.13, "2023": 23641.52, "2024": 8623.91, "2025": 5728.55, "2026": 21672.99}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v8", "placa": "RTC9A78", "modelo": "SCANIA R450", "modeloCanonico": "SCANIA R450", "tipo": "Cavalo Mecânico", "ano": 2021, "km": 442867, "costs": {"2021": 60, "2022": 7044.77, "2023": 20706.56, "2024": 35254.32, "2025": 28198.27, "2026": 9614.21}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v9", "placa": "QWZ1244", "modelo": "VW 13.180", "modeloCanonico": "VW 13.180", "tipo": "Caminhão", "ano": 2019, "km": 232001, "costs": {"2020": 1053, "2021": 3640, "2022": 12112.22, "2023": 17287.55, "2024": 22271.44, "2025": 22147.13, "2026": 16794.79}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v10", "placa": "QNV8085", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2017, "km": 326695, "costs": {"2017": 1651.2, "2018": 6060.27, "2019": 3930.54, "2020": 1850, "2021": 7130.18, "2022": 6008, "2023": 16245.8, "2024": 24458.33, "2025": 8467.1, "2026": 8179.01}, "anoConfirmado": 2026, "grupo": "Pesada", "unidade": null}, {"id": "v11", "placa": "QXH3287", "modelo": "VW / 13.180 PRIME 6X2", "modeloCanonico": "VW 13.180", "tipo": "Caminhão", "ano": 2019, "km": 193566, "costs": {"2020": 1802.07, "2021": 11974.8, "2022": 21962.29, "2023": 13952.49, "2024": 19241.51, "2025": 9270.79, "2026": 4530.62}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v12", "placa": "PXH6797", "modelo": "VW / 10.160", "modeloCanonico": "VW 10.160 DELIVERY", "tipo": "Caminhão", "ano": 2015, "km": 284201, "costs": {"2019": 1130, "2020": 4408.6, "2021": 3985.61, "2022": 10687, "2023": 14266.59, "2024": 16654.38, "2025": 29787.25, "2026": 750.32}, "anoConfirmado": 2026, "grupo": "Pesada", "unidade": null}, {"id": "v13", "placa": "QPT9613", "modelo": "VW / 23.230", "modeloCanonico": "VW 23.230", "tipo": "Caminhão", "ano": 2017, "km": 388652, "costs": {"2018": 3143.69, "2019": 3042.44, "2020": 6832.51, "2021": 4060.19, "2022": 12599.94, "2023": 12483.65, "2024": 18759.38, "2025": 3477.21, "2026": 14132.1}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v14", "placa": "QNP4293", "modelo": "MBB / 1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2017, "km": 232528, "costs": {"2017": 1044.35, "2018": 2384.77, "2019": 6437.36, "2020": 6357.38, "2021": 12357.4, "2022": 10546.16, "2023": 12912.28, "2024": 7938.96, "2025": 10325.23, "2026": 6593.44}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v15", "placa": "QXB3976", "modelo": "VW / 13.180 PRIME 6X2", "modeloCanonico": "VW 13.180", "tipo": "Caminhão", "ano": 2019, "km": 195270, "costs": {"2019": 893, "2020": 5711.94, "2021": 13059.66, "2022": 10276.86, "2023": 8813.37, "2024": 15198.58, "2025": 15795.14, "2026": 3326.39}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v16", "placa": "QPE1G70", "modelo": "VW / 23.230 WORKER 6X2", "modeloCanonico": "VW 23.230", "tipo": "Caminhão", "ano": 2017, "km": 201726, "costs": {"2018": 3270.68, "2019": 1920.54, "2020": 11007.73, "2021": 9254.11, "2022": 7728.53, "2023": 15098.93, "2024": 17363.33, "2025": 2697.18, "2026": 1873.63}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v17", "placa": "QUB3061", "modelo": "VW / 23.230 CRM 6X2", "modeloCanonico": "VW 23.230", "tipo": "Caminhão", "ano": 2019, "km": 191523, "costs": {"2019": 5944.8, "2020": 8766.35, "2021": 5359.37, "2022": 7088.45, "2023": 7656.24, "2024": 16149.1, "2025": 11034.7, "2026": 5588.86}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v18", "placa": "QNT5283", "modelo": "VW / 17.190 WORKER", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2017, "km": 245074, "costs": {"2017": 969.4, "2018": 2573.82, "2019": 1413, "2020": 7291.05, "2021": 6948.87, "2022": 5941.43, "2023": 10899.75, "2024": 11668.54, "2025": 6478.59, "2026": 4264.17}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v19", "placa": "RVD5A73", "modelo": "VW/ 28.460 METEOR 6X2", "modeloCanonico": "VW METEOR 28.460", "tipo": "Cavalo Mecânico", "ano": 2023, "km": 270608, "costs": {"2022": 255, "2023": 23743.14, "2024": 18723.52, "2025": 10453.22, "2026": 2195.31}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v20", "placa": "RUF7H20", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2022, "km": 146333, "costs": {"2022": 1553.3, "2023": 12430.82, "2024": 12045.19, "2025": 20352.4, "2026": 7457.63}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v21", "placa": "QXF1173", "modelo": "VW 13.180", "modeloCanonico": "VW 13.180", "tipo": "Caminhão", "ano": 2020, "km": 233154, "costs": {"2020": 344.66, "2021": 2229.05, "2022": 875, "2023": 18868.2, "2024": 13537.47, "2025": 8233.43, "2026": 6094.56}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v22", "placa": "RNE8F62", "modelo": "MB 1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2021, "km": 217198, "costs": {"2021": 241, "2022": 9807.72, "2023": 11388.06, "2024": 7987.04, "2025": 8704.2, "2026": 6892.21}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v23", "placa": "RNW3F03", "modelo": "MB 1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2021, "km": 200872, "costs": {"2021": 10.47, "2022": 3792.9, "2023": 15427.79, "2024": 8953.44, "2025": 11788.74, "2026": 2818.46}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v24", "placa": "RTS1D05", "modelo": "VW / 23.230 CRM 6X2", "modeloCanonico": "VW 23.230", "tipo": "Caminhão", "ano": 2022, "km": 116567, "costs": {"2022": 11364.84, "2023": 3880.73, "2024": 13124.71, "2025": 12803.71, "2026": 1564.5}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v25", "placa": "RNB8E75", "modelo": "MB / 1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2021, "km": 143613, "costs": {"2021": 1170.86, "2022": 5483.62, "2023": 9873.5, "2024": 12265.73, "2025": 9219.72, "2026": 3263.06}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v26", "placa": "RUA6H18", "modelo": "MB / 1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2022, "km": 99121, "costs": {"2022": 6336.82, "2023": 5500.83, "2024": 12278.33, "2025": 9603.69, "2026": 6001.42}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v27", "placa": "RNI9C06", "modelo": "MB 1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2021, "km": 192958, "costs": {"2021": 150, "2022": 3782.6, "2023": 10433.84, "2024": 7312.26, "2025": 12683.4, "2026": 3788.72}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v28", "placa": "RVP6J61", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 134720, "costs": {"2023": 4220.98, "2024": 10725.96, "2025": 11178.96, "2026": 11397.81}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v29", "placa": "RMZ0G22", "modelo": "MB / 1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2021, "km": 112944, "costs": {"2021": 1267.81, "2022": 6156.31, "2023": 6435.4, "2024": 7819.6, "2025": 7190.91, "2026": 7406.34}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v30", "placa": "RTD3I06", "modelo": "MB 1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2021, "km": 180365, "costs": {"2021": 250, "2022": 3804, "2023": 11467.5, "2024": 5105.54, "2025": 7191.88, "2026": 4987.42}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v31", "placa": "RTX8C65", "modelo": "MB 1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2021, "km": 153992, "costs": {"2022": 2666.8, "2023": 7361.58, "2024": 9885.18, "2025": 5229.43, "2026": 7453.43}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v32", "placa": "RVP7E93", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 86652, "costs": {"2022": 88.9, "2023": 3439.89, "2024": 12242.45, "2025": 9872.32, "2026": 5280.92}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v33", "placa": "RMZ0G20", "modelo": "MB / 1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2021, "km": 118708, "costs": {"2021": 1398.59, "2022": 6679.4, "2023": 6769.16, "2024": 9102.44, "2025": 5310.64, "2026": 771.93}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v34", "placa": "RNT8D72", "modelo": "MB 1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2021, "km": 153603, "costs": {"2021": 241, "2022": 535.6, "2023": 8974.29, "2024": 10190.67, "2025": 3743.73, "2026": 4905.82}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v35", "placa": "SHE2D95", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 121711, "costs": {"2023": 5005.01, "2024": 7002.44, "2025": 11926.05, "2026": 4490.21}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v36", "placa": "RGD2J49", "modelo": "VW / 23.230 CRW 6X2 4P", "modeloCanonico": "VW 23.230", "tipo": "Caminhão", "ano": 2020, "km": 158166, "costs": {"2021": 308.4, "2022": 5868.6, "2023": 8177.4, "2024": 4247.24, "2025": 7492.12, "2026": 1771.72}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v37", "placa": "RVV2G91", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 121242, "costs": {"2023": 4789.87, "2024": 7847.12, "2025": 10405.73, "2026": 4540.4}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v38", "placa": "RUO5J27", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 96534, "costs": {"2022": 1405.52, "2023": 4992.08, "2024": 10934.14, "2025": 5357.29, "2026": 3903.15}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v39", "placa": "RFY5E42", "modelo": "VW / 23.230 CRW 6X2 4P", "modeloCanonico": "VW 23.230", "tipo": "Caminhão", "ano": 2020, "km": 159184, "costs": {"2020": 45, "2021": 1417, "2022": 4673, "2023": 4508.77, "2024": 8015.93, "2025": 6418.47, "2026": 1171.77}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v40", "placa": "RFI4D45", "modelo": "VW / 17.230 CRM 4X2", "modeloCanonico": "VW 17.230", "tipo": "Caminhão", "ano": 2020, "km": 181348, "costs": {"2020": 225, "2021": 555, "2022": 2692.34, "2023": 7654.57, "2024": 3891.28, "2025": 7207.73, "2026": 3748.94}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v41", "placa": "SHD9J93", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 120661, "costs": {"2023": 2880.47, "2024": 7112.18, "2025": 7208.31, "2026": 7456.26}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v42", "placa": "SHD9J53", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 88730, "costs": {"2023": 2911.59, "2024": 8210.5, "2025": 10939.63, "2026": 2030.12}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v43", "placa": "RUU8J61", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 71427, "costs": {"2022": 4120.96, "2023": 3309.39, "2024": 2711.99, "2025": 10561.67, "2026": 517.98}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v44", "placa": "RUX3E94", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 107803, "costs": {"2022": 719.3, "2023": 2551.31, "2024": 8817.96, "2025": 5289, "2026": 2515.08}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v45", "placa": "SHC9H53", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 97796, "costs": {"2023": 4167.32, "2024": 6022.39, "2025": 6163.26, "2026": 3377.98}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v46", "placa": "RVH1E52", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 95712, "costs": {"2022": 292.82, "2023": 3125.11, "2024": 10116.43, "2025": 3494.28, "2026": 2534.03}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v47", "placa": "SHF4E24", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 125809, "costs": {"2023": 1970.21, "2024": 7029.93, "2025": 6498.81, "2026": 3132.5}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v48", "placa": "RVC8C55", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 118622, "costs": {"2022": 1046.29, "2023": 2709.36, "2024": 4563.8, "2025": 6253.62, "2026": 3771.26}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v49", "placa": "RVI7F48", "modelo": "VOLVO/VM 270 6X2", "modeloCanonico": "VOLVO VM 270", "tipo": "Caminhão", "ano": 2023, "km": 51084, "costs": {"2022": 41.36, "2023": 3960.41, "2024": 3344.42, "2025": 7698.56, "2026": 2001.48}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v50", "placa": "RVB2I29", "modelo": "VM 270", "modeloCanonico": "VOLVO VM 270", "tipo": "Caminhão", "ano": 2023, "km": 112841, "costs": {"2022": 10, "2023": 1992.91, "2024": 3910.07, "2025": 8391.93, "2026": 2257.45}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v51", "placa": "RVP6J66", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 82613, "costs": {"2022": 1562.09, "2023": 2979.26, "2024": 4607.93, "2025": 4170.99, "2026": 1799.32}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v52", "placa": "TCA6J81", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 61218, "costs": {"2024": 234.91, "2025": 5309.24, "2026": 7069.25}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v53", "placa": "RUK7G11", "modelo": "VM 270", "modeloCanonico": "VOLVO VM 270", "tipo": "Caminhão", "ano": 2023, "km": 132532, "costs": {"2022": 171, "2023": 1989.36, "2024": 1882.79, "2025": 6449.84, "2026": 1150.28}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v54", "placa": "TDO2B97", "modelo": "VW/18.210 CRM 4X2 4P", "modeloCanonico": "VW 18.210", "tipo": "Caminhão", "ano": 2023, "km": 32558, "costs": {"2025": 8792.12, "2026": 1040.57}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v55", "placa": "SYX3D10", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 64194, "costs": {"2024": 25.35, "2025": 7288.75, "2026": 2504.37}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v56", "placa": "TDK1B21", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 46686, "costs": {"2025": 6457.4, "2026": 3244.29}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v57", "placa": "TDV7F68", "modelo": "VW/18.210 CRM 4X2 4P", "modeloCanonico": "VW 18.210", "tipo": "Caminhão", "ano": 2023, "km": 39684, "costs": {"2025": 6040.3, "2026": 2630.47}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v58", "placa": "TDK1B19", "modelo": "VW / 17.190", "modeloCanonico": "VW 17.190", "tipo": "Caminhão", "ano": 2023, "km": 52289, "costs": {"2025": 3833.94, "2026": 4334.46}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v59", "placa": "TYG0H75", "modelo": "MB / 1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2025, "km": 17822, "costs": {"2025": 315, "2026": 2631.09}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "v60", "placa": "TYM1H02", "modelo": "MB / 1719 ATEGO", "modeloCanonico": "MB ATEGO 1719", "tipo": "Caminhão", "ano": 2025, "km": 16311, "costs": {"2026": 1815.03}, "anoConfirmado": null, "grupo": "Pesada", "unidade": null}, {"id": "l1", "placa": "QPR6400", "modelo": "HONDA/CG 160 FAN", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2018, "km": 58426, "costs": {"2025": 181.45, "2026": 454.3}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l2", "placa": "RUI6G51", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2022, "km": 17001, "costs": {"2025": 465.58, "2026": 0}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l3", "placa": "RFN5I33", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 57191, "costs": {"2025": 2368.04, "2026": 78.73}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l4", "placa": "RFN6C73", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 49976, "costs": {"2025": 1091.5, "2026": 66.97}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l5", "placa": "RFN6C77", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 56370, "costs": {"2025": 1838.5, "2026": 66.97}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l6", "placa": "RFN6C78", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 59893, "costs": {"2025": 635, "2026": 55}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l7", "placa": "RFN6C81", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 57831, "costs": {"2025": 2029.19, "2026": 753.4}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l8", "placa": "RFT6J42", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 40719, "costs": {"2025": 1595, "2026": 120.5}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l9", "placa": "RFT6J43", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 76742, "costs": {"2025": 891.4, "2026": 469.27}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l10", "placa": "RFT6J45", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 62382, "costs": {"2025": 1207.5, "2026": 55}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l11", "placa": "RFN5H85", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 95721, "costs": {"2025": 1674.81, "2026": 190.8}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l12", "placa": "RFT6J24", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 95404, "costs": {"2025": 1123, "2026": 58}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l13", "placa": "RFT6J25", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 85239, "costs": {"2025": 2246.34, "2026": 455.86}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l14", "placa": "RFT6J32", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 62120, "costs": {"2025": 1613.22, "2026": 0}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l15", "placa": "RFT6J33", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 68080, "costs": {"2025": 2344.44, "2026": 506.41}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l16", "placa": "RFT6J37", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 72281, "costs": {"2025": 2441, "2026": 808.22}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l17", "placa": "RFT6J38", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 66739, "costs": {"2025": 938.74, "2026": 432.05}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l18", "placa": "RFT6J64", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 80754, "costs": {"2025": 7075.19, "2026": 330.98}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l19", "placa": "RFT6J40", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 61696, "costs": {"2025": 1627.35, "2026": 206.41}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l20", "placa": "RFN6C70", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 46674, "costs": {"2025": 282, "2026": 0}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l21", "placa": "TEX2F45", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2025, "km": 4703, "costs": {"2025": 177.29, "2026": 131.17}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l22", "placa": "TEX2F41", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2025, "km": 5185, "costs": {"2025": 0, "2026": 290.15}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l23", "placa": "RVQ7B42", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2022, "km": 11470, "costs": {"2025": 173.99, "2026": 208.7}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l24", "placa": "RUI6G57", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2022, "km": 57413, "costs": {"2025": 1469.48, "2026": 321.39}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l25", "placa": "RFN5H82", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 127333, "costs": {"2025": 5261.7, "2026": 330.03}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l26", "placa": "RFN5H94", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 117569, "costs": {"2025": 5104.76, "2026": 893.75}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l27", "placa": "RFN5H99", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 135148, "costs": {"2025": 4325.74, "2026": 210.2}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l28", "placa": "RFN5I07", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 78673, "costs": {"2025": 823.58, "2026": 40}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l29", "placa": "RFN5I45", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 91064, "costs": {"2025": 2715.1, "2026": 561.3}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l30", "placa": "RFN5I68", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 126124, "costs": {"2025": 2479.85, "2026": 755.7}, "anoConfirmado": 2026, "unidade": "AB"}, {"id": "l31", "placa": "RFT6J41", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 121183, "costs": {"2025": 4804.58, "2026": 1333.89}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l32", "placa": "RFT6J20", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 19266, "costs": {"2025": 1841.22, "2026": 386.1}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l33", "placa": "RFT6J28", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 50148, "costs": {"2025": 463.74, "2026": 319.8}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l34", "placa": "RUI6G66", "modelo": "HONDA/CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2022, "km": 53055, "costs": {"2025": 2547.58, "2026": 1423.7}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l35", "placa": "RUP3C96", "modelo": "HONDA / CG 160 START FUSCO C", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2022, "km": 22190, "costs": {"2025": 657, "2026": 152.25}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l36", "placa": "QPN6028", "modelo": "HONDA / CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2018, "km": 125627, "costs": {"2025": 1198.13, "2026": 4.17}, "anoConfirmado": 2026, "unidade": "PM"}, {"id": "l37", "placa": "QPN6A46", "modelo": "HONDA / CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2018, "km": 124656, "costs": {"2025": 1170.07, "2026": 23.75}, "anoConfirmado": 2026, "unidade": "PM"}, {"id": "l38", "placa": "QPN6049", "modelo": "HONDA / CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2018, "km": 126436, "costs": {"2025": 750.74, "2026": 0}, "anoConfirmado": 2026, "unidade": "PM"}, {"id": "l39", "placa": "QPO4E69", "modelo": "HONDA / CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2018, "km": 121229, "costs": {"2025": 3474.93, "2026": 66.95}, "anoConfirmado": 2026, "unidade": "PM"}, {"id": "l40", "placa": "QPR6D05", "modelo": "HONDA / CG 160 FAN", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2018, "km": 124289, "costs": {"2025": 1045.59, "2026": 23.75}, "anoConfirmado": 2026, "unidade": "PM"}, {"id": "l41", "placa": "QPR6370", "modelo": "HONDA / CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2018, "km": 101631, "costs": {"2025": 367.17, "2026": 415.43}, "anoConfirmado": 2026, "unidade": "PM"}, {"id": "l42", "placa": "QPR6D96", "modelo": "HONDA / CG 160 FAN", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2018, "km": 121223, "costs": {"2025": 1813.39, "2026": 23.75}, "anoConfirmado": 2026, "unidade": "PM"}, {"id": "l43", "placa": "QPR6E09", "modelo": "HONDA / CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2018, "km": 125833, "costs": {"2025": 950.16, "2026": 0}, "anoConfirmado": 2026, "unidade": "PM"}, {"id": "l44", "placa": "QPR6E14", "modelo": "HONDA / CG 160 FAN", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2018, "km": 120602, "costs": {"2025": 576.79, "2026": 498.96}, "anoConfirmado": 2026, "unidade": "PM"}, {"id": "l45", "placa": "RFT6J47", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 114091, "costs": {"2025": 941.36, "2026": 812.94}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l46", "placa": "RFT6J49", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 103595, "costs": {"2025": 774.37, "2026": 1540.53}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l47", "placa": "RFT6J50", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 115487, "costs": {"2025": 1693.1, "2026": 322.98}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l48", "placa": "RFT6J61", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 109515, "costs": {"2025": 786.03, "2026": 706.9}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l49", "placa": "RFT6J52", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 92388, "costs": {"2025": 1018.95, "2026": 761.13}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l50", "placa": "RFT6J57", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 102754, "costs": {"2025": 1536.72, "2026": 1720.28}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l51", "placa": "RFT6J63", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 94918, "costs": {"2025": 1174.22, "2026": 685.43}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l52", "placa": "RFT6J67", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 69537, "costs": {"2025": 520.73, "2026": 521.94}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l53", "placa": "RFT6J59", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 83914, "costs": {"2025": 1662.11, "2026": 116.66}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l54", "placa": "RFT6J54", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 104512, "costs": {"2025": 990.48, "2026": 1642.59}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l55", "placa": "RFT6J55", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2020, "km": 85720, "costs": {"2025": 1205.9, "2026": 1320.42}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l56", "placa": "TEX2F53", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2025, "km": 9915, "costs": {"2025": 323.56, "2026": 819.52}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l57", "placa": "TEX2F38", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2025, "km": 5303, "costs": {"2025": 110, "2026": 808.16}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l58", "placa": "TEX2F46", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2025, "km": 9207, "costs": {"2025": 286.94, "2026": 670.01}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l59", "placa": "TEX2F52", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2025, "km": 7178, "costs": {"2025": 286.94, "2026": 1211.73}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l60", "placa": "TEX2F50", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2025, "km": 5120, "costs": {"2025": 139.9, "2026": 372.81}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l61", "placa": "TEX2F56", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2025, "km": 4996, "costs": {"2025": 110, "2026": 1199.79}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l62", "placa": "TEX2F58", "modelo": "HONDA CG 160 START", "modeloCanonico": "HONDA CG 160", "tipo": "Moto", "grupo": "Leve", "ano": 2025, "km": 6645, "costs": {"2025": 192.79, "2026": 1482.88}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l63", "placa": "SYR2J15", "modelo": "RENAULT KWID ZEN 2", "modeloCanonico": "RENAULT KWID ZEN", "tipo": "Carro", "grupo": "Leve", "ano": 2024, "km": 43360, "costs": {"2025": 2379.89, "2026": 1008.84}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l64", "placa": "SYR2J55", "modelo": "RENAULT KWID ZEN 2", "modeloCanonico": "RENAULT KWID ZEN", "tipo": "Carro", "grupo": "Leve", "ano": 2024, "km": 28387, "costs": {"2025": 240, "2026": 3073.58}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l65", "placa": "RUM2B92", "modelo": "FIAT MOBI JOY", "modeloCanonico": "FIAT MOBI", "tipo": "Carro", "grupo": "Leve", "ano": 2022, "km": 90641, "costs": {"2025": 2793.93, "2026": 346.1}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l66", "placa": "SYR2J48", "modelo": "RENAULT/KWID ZEN 2", "modeloCanonico": "RENAULT KWID ZEN", "tipo": "Carro", "grupo": "Leve", "ano": 2024, "km": 54340, "costs": {"2025": 0, "2026": 770}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l67", "placa": "RTS4A15", "modelo": "FIAT/MOBI LIKE", "modeloCanonico": "FIAT MOBI", "tipo": "Carro", "grupo": "Leve", "ano": 2021, "km": 66399, "costs": {"2025": 648.42, "2026": 901.73}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l68", "placa": "RUM2B95", "modelo": "FIAT/MOBI LIKE", "modeloCanonico": "FIAT MOBI", "tipo": "Carro", "grupo": "Leve", "ano": 2022, "km": 80409, "costs": {"2025": 379.75, "2026": 882.52}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l69", "placa": "SYR2J50", "modelo": "RENAULT/KWID ZEN 2", "modeloCanonico": "RENAULT KWID ZEN", "tipo": "Carro", "grupo": "Leve", "ano": 2024, "km": 22320, "costs": {"2025": 1209.44, "2026": 2.08}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l70", "placa": "RFP3C90", "modelo": "FIAT/ STRADA", "modeloCanonico": "FIAT STRADA", "tipo": "Carro", "grupo": "Leve", "ano": 2020, "km": 142514, "costs": {"2025": 614.32, "2026": 188.22}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l71", "placa": "TDP2J23", "modelo": "VW/ POLO TRACK ", "modeloCanonico": "VW POLO TRACK", "tipo": "Carro", "grupo": "Leve", "ano": 2025, "km": 16795, "costs": {"2025": 539.01, "2026": 1279}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l72", "placa": "EMP-11", "modelo": "TOYOTA 8FG25B", "modeloCanonico": "TOYOTA 8FG25B", "tipo": "Empilhadeira", "grupo": "Leve", "ano": 2022, "km": 0, "costs": {}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l73", "placa": "EMP-12", "modelo": "TOYOTA 8FG25B", "modeloCanonico": "TOYOTA 8FG25B", "tipo": "Empilhadeira", "grupo": "Leve", "ano": 2022, "km": 0, "costs": {}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l74", "placa": "EMP-13", "modelo": "TOYOTA 8FG25B", "modeloCanonico": "TOYOTA 8FG25B", "tipo": "Empilhadeira", "grupo": "Leve", "ano": 2023, "km": 0, "costs": {}, "anoConfirmado": null, "unidade": "PM"}, {"id": "l75", "placa": "EMP-15", "modelo": "YALLE ELÉTRICA", "modeloCanonico": "YALE ELÉTRICA", "tipo": "Empilhadeira", "grupo": "Leve", "ano": 2025, "km": 0, "costs": {}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l76", "placa": "EMP-16", "modelo": "YALLE ELÉTRICA", "modeloCanonico": "YALE ELÉTRICA", "tipo": "Empilhadeira", "grupo": "Leve", "ano": 2025, "km": 0, "costs": {}, "anoConfirmado": null, "unidade": "LP"}, {"id": "l77", "placa": "EMP-06", "modelo": "TOYOTA 8FG18B", "modeloCanonico": "TOYOTA 8FG18B", "tipo": "Empilhadeira", "grupo": "Leve", "ano": 2014, "km": 0, "costs": {}, "anoConfirmado": 2027, "unidade": "LP"}, {"id": "l78", "placa": "EMP-14", "modelo": "TOYOTA 8FG25B", "modeloCanonico": "TOYOTA 8FG25B", "tipo": "Empilhadeira", "grupo": "Leve", "ano": 2023, "km": 0, "costs": {}, "anoConfirmado": null, "unidade": "AB"}, {"id": "l79", "placa": "EMP-07", "modelo": "TOYOTA 8FG18B", "modeloCanonico": "TOYOTA 8FG18B", "tipo": "Empilhadeira", "grupo": "Leve", "ano": 2014, "km": 0, "costs": {}, "anoConfirmado": 2027, "unidade": "AB"}, {"id": "l80", "placa": "EMP-08", "modelo": "TOYOTA 8FG18B", "modeloCanonico": "TOYOTA 8FG18B", "tipo": "Empilhadeira", "grupo": "Leve", "ano": 2014, "km": 0, "costs": {}, "anoConfirmado": 2027, "unidade": "FOR"}, {"id": "l81", "placa": "EMP-10", "modelo": "TOYOTA 8FG25B", "modeloCanonico": "TOYOTA 8FG25B", "tipo": "Empilhadeira", "grupo": "Leve", "ano": 2017, "km": 0, "costs": {}, "anoConfirmado": 2026, "unidade": "PM"}, {"id": "l82", "placa": "EMP-09", "modelo": "TOYOTA 8FG25B", "modeloCanonico": "TOYOTA 8FG25B", "tipo": "Empilhadeira", "grupo": "Leve", "ano": 2017, "km": 0, "costs": {}, "anoConfirmado": 2026, "unidade": "LP"}];
+const DEFAULT_PREMISSAS = {"anoAtual": 2026, "anosProjecao": 3, "anoMinimoNovasRenovacoes": 2027, "gatilhos": {"Caminhão": {"pct": 0.12, "idade": 10, "km": 700000}, "Cavalo Mecânico": {"pct": 0.12, "idade": 6, "km": 900000}, "Moto": {"pct": 0.15, "idade": 8, "km": 100000}, "Carro": {"pct": 0.15, "idade": 6, "km": 120000}, "Empilhadeira": {"pct": 0.15, "idade": 10, "km": 999999999}}, "precos": {"MB AXOR 2544": 620000, "SCANIA R450": 950000, "VW METEOR 28.460": 750000, "MB ATEGO 1719": 536000, "VOLVO VM 270": 480000, "VW 10.160 DELIVERY": 320000, "VW 13.180": 400000, "VW 17.190": 462000, "VW 17.230": 480000, "VW 23.230": 550000, "VW 18.210": 480000, "HONDA CG 160": 20000, "RENAULT KWID ZEN": 63000, "FIAT MOBI": 74000, "FIAT STRADA": 110000, "VW POLO TRACK": 88000, "TOYOTA 8FG25B": 160000, "TOYOTA 8FG18B": 130000, "YALE ELÉTRICA": 180000}, "fontes": {"MB AXOR 2544": "Estimativa com base em faixa de mercado Tabela FIPE Mercedes-Benz Axor (jun/2026), versão 6x2 alta potência (440cv). Ajustar com cotação real.", "SCANIA R450": "Tabela FIPE Scania R 2026 (faixa R$825 mil–R$1,29 mi). Ajustar com cotação do fornecedor.", "VW METEOR 28.460": "Estimativa de mercado para cavalo mecânico VW/MAN Meteor 28.460 6x2. Ajustar com cotação real.", "MB ATEGO 1719": "Tabela FIPE Mercedes-Benz Atego 1719 0km, referência mar/2026 (R$536.009).", "VOLVO VM 270": "Estimativa de mercado Volvo VM 270 6x2 0km. Ajustar com cotação real.", "VW 10.160 DELIVERY": "Estimativa de mercado VW Delivery 10.160 0km. Ajustar com cotação real.", "VW 13.180": "Estimativa de mercado VW 13.180 0km. Ajustar com cotação real.", "VW 17.190": "Tabela FIPE Volkswagen 17t 2026 0km, referência (R$462.012).", "VW 17.230": "Estimativa de mercado VW 17.230 0km. Ajustar com cotação real.", "VW 23.230": "Estimativa de mercado VW 23.230 0km. Ajustar com cotação real.", "VW 18.210": "Estimativa de mercado VW 18.210 0km. Ajustar com cotação real.", "HONDA CG 160": "Tabela FIPE/Webmotors Honda CG 160 Start/Fan 2026 0km, referência jul/2026 (faixa R$18.000-R$21.000).", "RENAULT KWID ZEN": "Tabela FIPE Renault Kwid Zen 2026 0km, referência jul/2026 (~R$63.000).", "FIAT MOBI": "Tabela FIPE Fiat Mobi 2026 0km, referência mar/2026 (faixa R$71.000-R$78.000).", "FIAT STRADA": "Tabela FIPE Fiat Strada 2026 0km, referência jul/2026 (faixa R$97.672-R$135.045, usado valor intermediário).", "VW POLO TRACK": "Estimativa de mercado VW Polo Track 2026 0km (versão de entrada). Ajustar com cotação real.", "TOYOTA 8FG25B": "Estimativa de mercado para empilhadeira GLP 2,5t novo. Sem cotação oficial pesquisada - ajustar com fornecedor.", "TOYOTA 8FG18B": "Estimativa de mercado para empilhadeira GLP 1,8t nova. Sem cotação oficial pesquisada - ajustar com fornecedor.", "YALE ELÉTRICA": "Estimativa de mercado para empilhadeira elétrica nova (inclui bateria/carregador). Sem cotação oficial pesquisada - ajustar com fornecedor."}, "tiposModelo": {"MB AXOR 2544": "Cavalo Mecânico", "SCANIA R450": "Cavalo Mecânico", "VW METEOR 28.460": "Cavalo Mecânico", "MB ATEGO 1719": "Caminhão", "VOLVO VM 270": "Caminhão", "VW 10.160 DELIVERY": "Caminhão", "VW 13.180": "Caminhão", "VW 17.190": "Caminhão", "VW 17.230": "Caminhão", "VW 23.230": "Caminhão", "VW 18.210": "Caminhão", "HONDA CG 160": "Moto", "RENAULT KWID ZEN": "Carro", "FIAT MOBI": "Carro", "FIAT STRADA": "Carro", "VW POLO TRACK": "Carro", "TOYOTA 8FG25B": "Empilhadeira", "TOYOTA 8FG18B": "Empilhadeira", "YALE ELÉTRICA": "Empilhadeira"}, "depreciacao": [[0, 1.0], [1, 0.82], [2, 0.72], [3, 0.64], [4, 0.58], [5, 0.53], [6, 0.48], [7, 0.44], [8, 0.4], [9, 0.37], [10, 0.34], [11, 0.32], [12, 0.3], [13, 0.28], [14, 0.26], [15, 0.24], [16, 0.22]], "custoNovoAnual": {"Caminhão": 2223, "Cavalo Mecânico": 2200, "Moto": 300, "Carro": 600, "Empilhadeira": null}, "tetoAnual": {"Caminhão": 5, "Moto": 10, "Carro": 10, "Empilhadeira": 3}};
+
+const fmtBRL = (v) => 'R$ ' + Math.round(v||0).toLocaleString('pt-BR');
+const fmtNum = (v) => Math.round(v||0).toLocaleString('pt-BR');
+const fmtPct = (v) => (v*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + '%';
+
+// Adaptador de armazenamento: usa window.storage quando disponível (ambiente Claude);
+// fora daqui (ex: hospedado em outro site), cai automaticamente para localStorage do navegador,
+// para que salvar/carregar continue funcionando de qualquer forma.
+// =====================================================================================
+// CONFIGURAÇÃO DE BANCO COMPARTILHADO (Firebase Realtime Database) — opcional.
+// Preencha com os valores do SEU projeto Firebase para que as aprovações e edições
+// fiquem sincronizadas entre todo mundo que acessar o site. Deixe como está (vazio)
+// para o site funcionar só localmente (cada navegador salva separado).
+// Veja o passo a passo de como criar isso gratuitamente na conversa com o Claude.
+// =====================================================================================
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA2DFX6GKEPLXEvckYFcHXUhXFxmgopGxk",
+  authDomain: "renovacao-frota.firebaseapp.com",
+  databaseURL: "https://renovacao-frota-default-rtdb.firebaseio.com",
+  projectId: "renovacao-frota",
+};
+
+let firebaseDb = null;
+if(FIREBASE_CONFIG.apiKey && window.firebase){
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    firebaseDb = firebase.database();
+  }catch(e){ console.error('Falha ao iniciar Firebase', e); }
+}
+
+const storageAdapter = firebaseDb ? {
+  async get(key){
+    const snap = await firebaseDb.ref(key).once('value');
+    const val = snap.val();
+    if(val === null || val === undefined) throw new Error('not found');
+    return { key, value: val };
+  },
+  async set(key, value){
+    await firebaseDb.ref(key).set(value);
+    return { key, value };
+  },
+  subscribe(key, cb){
+    firebaseDb.ref(key).on('value', snap=>{
+      const val = snap.val();
+      if(val !== null && val !== undefined) cb(val);
+    });
+  }
+} : (window.storage && typeof window.storage.get === 'function') ? window.storage : {
+  async get(key){
+    const raw = localStorage.getItem(key);
+    if(raw === null) throw new Error('not found');
+    return { key, value: raw };
+  },
+  async set(key, value){
+    localStorage.setItem(key, value);
+    return { key, value };
+  }
+};
+
+let state = null;
+let saveTimer = null;
+let suppressNextRemoteUpdate = false;
+let grupoAtivo = 'Pesada';
+
+const TIPOS_POR_GRUPO = {
+  'Pesada': ['Caminhão','Cavalo Mecânico'],
+  'Leve': ['Moto','Carro','Empilhadeira']
+};
+function badgeClassForTipo(tipo){
+  return {
+    'Caminhão':'tipo-caminhao', 'Cavalo Mecânico':'tipo-cavalo',
+    'Moto':'tipo-moto', 'Carro':'tipo-carro', 'Empilhadeira':'tipo-empilhadeira'
+  }[tipo] || 'tipo-caminhao';
+}
+function visibleVehicles(){
+  return state.vehicles.filter(v=>v.grupo===grupoAtivo);
+}
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+async function loadState(){
+  try{
+    const res = await storageAdapter.get('frota-state');
+    if(res && res.value){
+      state = JSON.parse(res.value);
+      // backfill in case new default fields were added since last save
+      if(!state.premissas) state.premissas = clone(DEFAULT_PREMISSAS);
+      if(!state.vehicles) state.vehicles = clone(DEFAULT_VEHICLES);
+      return;
+    }
+  }catch(e){ /* no saved state yet */ }
+  state = { vehicles: clone(DEFAULT_VEHICLES), premissas: clone(DEFAULT_PREMISSAS) };
+}
+
+function markSaving(){
+  const dot = document.getElementById('saveDot');
+  const label = document.getElementById('saveLabel');
+  dot.classList.add('saving');
+  label.textContent = 'salvando...';
+}
+function markSaved(){
+  const dot = document.getElementById('saveDot');
+  const label = document.getElementById('saveLabel');
+  dot.classList.remove('saving');
+  label.textContent = 'salvo neste navegador';
+}
+
+function saveState(){
+  markSaving();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    try{
+      suppressNextRemoteUpdate = true;
+      await storageAdapter.set('frota-state', JSON.stringify(state));
+    }catch(e){ console.error('Falha ao salvar', e); }
+    markSaved();
+  }, 450);
+}
+
+function onStateChanged(){
+  saveState();
+  renderAll();
+}
+
+// ---------- CORE CALC ----------
+function residualForAge(age, curve){
+  const sorted = curve.slice().sort((a,b)=>a[0]-b[0]);
+  const maxAge = sorted[sorted.length-1][0];
+  const capped = Math.max(0, Math.min(Math.round(age), maxAge));
+  let best = sorted[0];
+  for(const row of sorted){ if(row[0] <= capped) best = row; }
+  return best[1];
+}
+
+function computeVehicle(v, premissas){
+  const gat = premissas.gatilhos[v.tipo] || {pct:0.15, idade:10, km:700000};
+  const precoRef = premissas.precos[v.modeloCanonico] || 0;
+  const anoAtual = premissas.anoAtual;
+  const idadeAtual = anoAtual - v.ano;
+  const kmMedioAno = idadeAtual > 0 ? v.km / idadeAtual : v.km;
+
+  // Anos "fechados" (estritamente antes do ano atual) são os únicos tratados como dado real e completo.
+  // O ano atual (anoAtual) normalmente está em andamento (ainda não fechou), então qualquer valor lançado
+  // nele é parcial e não deve virar base de tendência nem ser usado como "custo do ano" — senão o índice
+  // e a projeção ficam artificialmente baixos só porque o ano ainda não terminou.
+  const anosFechados = Object.keys(v.costs).map(Number).filter(y => y < anoAtual).sort((a,b)=>a-b);
+  const lastActual = anosFechados.length ? anosFechados[anosFechados.length-1]
+    : (Object.keys(v.costs).length ? Math.max(...Object.keys(v.costs).map(Number)) : anoAtual);
+  const refAno = lastActual - 2;
+  const cA = v.costs[refAno] || v.costs[String(refAno)] || 0;
+  const cB = v.costs[lastActual] || v.costs[String(lastActual)] || 0;
+  const cagr = (cA>0 && cB>0) ? Math.pow(cB/cA, 1/2) - 1 : 0;
+  const anosComDado = anosFechados; // mantido para o histórico exibido (só anos fechados)
+
+  function custoAno(year){
+    if(year < anoAtual && v.costs[year] !== undefined) return v.costs[year];
+    if(year < anoAtual && v.costs[String(year)] !== undefined) return v.costs[String(year)];
+    const n = year - lastActual;
+    if(n < 0) return 0;
+    return cB * Math.pow(1+cagr, n);
+  }
+  function kmAno(year){ return Math.max(0, v.km + kmMedioAno*(year-anoAtual)); }
+  function valorMercadoAno(year){
+    const age = idadeAtual + (year - anoAtual);
+    return precoRef * residualForAge(age, premissas.depreciacao);
+  }
+  function indiceAno(year){
+    const vm = valorMercadoAno(year);
+    return vm>0 ? custoAno(year)/vm : 0;
+  }
+  function gatilhoAno(year){
+    const age = idadeAtual + (year-anoAtual);
+    return { idade: age >= gat.idade, km: kmAno(year) >= gat.km, custo: indiceAno(year) >= gat.pct };
+  }
+
+  let anoRecomendadoBruto = null;
+  let motivo = null;
+  const timeline = [];
+  for(let y=anoAtual; y<anoAtual+premissas.anosProjecao; y++){
+    const g = gatilhoAno(y);
+    const row = {
+      ano: y,
+      idade: idadeAtual + (y-anoAtual),
+      km: kmAno(y),
+      custo: custoAno(y),
+      residual: residualForAge(idadeAtual + (y-anoAtual), premissas.depreciacao),
+      valorMercado: valorMercadoAno(y),
+      indice: indiceAno(y),
+      gatIdade: g.idade, gatKm: g.km, gatCusto: g.custo,
+      gatGeral: (g.idade || g.km || g.custo),
+      projetado: v.costs[y] === undefined && v.costs[String(y)] === undefined
+    };
+    timeline.push(row);
+    if(row.gatGeral && anoRecomendadoBruto===null){
+      anoRecomendadoBruto = y;
+      motivo = g;
+    }
+  }
+
+  let anoFinal, isManual=false;
+  if(v.anoConfirmado){
+    anoFinal = v.anoConfirmado;
+    isManual = true;
+  } else if(anoRecomendadoBruto === null){
+    anoFinal = null;
+  } else {
+    anoFinal = Math.max(anoRecomendadoBruto, premissas.anoMinimoNovasRenovacoes);
+  }
+
+  const historico = anosComDado.map(a => ({ ano:a, custo: v.costs[a] }));
+
+  // ---- ROI / economia de renovação ----
+  const custoAcumuladoReal = Object.values(v.costs).reduce((s,c)=>s+(c||0),0);
+  const valorMercadoAtualCalc = valorMercadoAno(anoAtual);
+  const custoMedioAnualHoje = idadeAtual>0 ? (precoRef - valorMercadoAtualCalc + custoAcumuladoReal)/idadeAtual : null;
+  const investimentoLiquido = precoRef - valorMercadoAtualCalc;
+  const custoNovoAnualTipo = (premissas.custoNovoAnual && premissas.custoNovoAnual[v.tipo] != null)
+    ? premissas.custoNovoAnual[v.tipo] : precoRef*0.01;
+  const N_PAYBACK = Math.min(3, premissas.anosProjecao);
+  const manutProjetadaNAnos = timeline.slice(0, N_PAYBACK).reduce((s,row)=>s+row.custo,0);
+  const manutNovoNAnos = custoNovoAnualTipo * N_PAYBACK;
+  const economiaManutencaoNAnos = manutProjetadaNAnos - manutNovoNAnos;
+  const paybackAnos = (investimentoLiquido>0 && economiaManutencaoNAnos>0)
+    ? investimentoLiquido / (economiaManutencaoNAnos/N_PAYBACK) : null;
+  // tendência do custo médio anual de propriedade (subindo ou caindo)
+  let custoMedioAcumulado = custoAcumuladoReal;
+  const custoMedioTimeline = timeline.map((row,idx)=>{
+    if(idx>0) custoMedioAcumulado += row.custo;
+    const idadeRow = row.idade;
+    const cma = idadeRow>0 ? (precoRef - row.valorMercado + custoMedioAcumulado)/idadeRow : null;
+    return { ano: row.ano, custoMedioAnual: cma };
+  });
+  const tendenciaCustoMedio = (custoMedioTimeline.length>1 && custoMedioTimeline[1].custoMedioAnual!=null && custoMedioAnualHoje!=null)
+    ? (custoMedioTimeline[1].custoMedioAnual > custoMedioAnualHoje ? 'subindo' : 'caindo') : null;
+
+  // ---- Custo Anualizado de Manter (CAM) vs Custo Anualizado de um Novo (CAN) ----
+  // CAM: o que este veículo vai custar no próximo ano, somando a perda de valor de mercado (depreciação)
+  // que ele mesmo vai sofrer + a manutenção projetada do próximo ano.
+  // CAN: a mesma conta para um 0km — depreciação média dele nos 3 primeiros anos + manutenção esperada de um novo.
+  // Comparar os dois inclui depreciação dos dois lados, então é uma comparação justa.
+  const depreciacaoProximoAno = valorMercadoAtualCalc - valorMercadoAno(anoAtual+1);
+  const custoManutProximoAno = custoAno(anoAtual+1);
+  const CAM = depreciacaoProximoAno + custoManutProximoAno;
+  const depreciacaoMedia3anosNovo = precoRef * (1 - residualForAge(3, premissas.depreciacao)) / 3;
+  const CAN = depreciacaoMedia3anosNovo + custoNovoAnualTipo;
+  const diferencaCAMxCAN = CAM - CAN; // positivo = manter esse ano custa mais que a média de ter um novo
+  // mesma comparação, ano a ano, ao longo do horizonte
+  const camTimeline = timeline.map(row=>{
+    const idxIdade = row.idade;
+    const vmEsteAno = row.valorMercado;
+    const vmAnoSeguinte = precoRef * residualForAge(idxIdade+1, premissas.depreciacao);
+    const camAno = (vmEsteAno - vmAnoSeguinte) + row.custo;
+    return { ano: row.ano, cam: camAno, can: CAN, diferenca: camAno - CAN };
+  });
+
+  return {
+    ...v,
+    idadeAtual, kmMedioAno, cagr, precoRef,
+    valorMercadoAtual: valorMercadoAtualCalc,
+    custoAtual: custoAno(anoAtual),
+    indiceAtual: indiceAno(anoAtual),
+    residualAtual: residualForAge(idadeAtual, premissas.depreciacao),
+    motivo,
+    anoRecomendadoBruto,
+    anoFinal, isManual,
+    capex: precoRef,
+    timeline,
+    historico,
+    gatilhoParams: gat,
+    custoAcumuladoReal, custoMedioAnualHoje, investimentoLiquido,
+    custoNovoAnualTipo, economiaManutencaoNAnos, paybackAnos, N_PAYBACK,
+    custoMedioTimeline, tendenciaCustoMedio,
+    depreciacaoProximoAno, custoManutProximoAno, CAM, depreciacaoMedia3anosNovo, CAN, diferencaCAMxCAN, camTimeline
+  };
+}
+
+function getAnalysis(list){
+  const source = list || state.vehicles;
+  return source.map(v => computeVehicle(v, state.premissas));
+}
+
+// ---------- CAPACIDADE DE CAPITAL (teto anual de renovações por tipo) ----------
+// anoFinal = ano em que o gatilho indicaria a troca, sem olhar orçamento.
+// anoExecucao = ano em que a troca de fato acontece, respeitando o teto de veículos/ano por tipo -
+// quando mais veículos disparam gatilho num ano do que o teto permite, os excedentes empurram
+// para o(s) ano(s) seguinte(s), em ordem de prioridade (confirmados > mais críticos primeiro).
+function applyCapacidade(analysisList, premissas){
+  const porTipo = {};
+  analysisList.forEach(a => { (porTipo[a.tipo] = porTipo[a.tipo] || []).push(a); });
+  const alertas = [];
+
+  Object.keys(porTipo).forEach(tipo => {
+    const cap = premissas.tetoAnual ? premissas.tetoAnual[tipo] : null;
+    const lista = porTipo[tipo];
+
+    lista.forEach(a => { a.anoExecucao = a.anoFinal; a.atrasadoPorCapital = false; });
+    if(!cap){ return; } // sem teto definido para este tipo = executa no ano ideal
+
+    const confirmados = lista.filter(a => a.isManual && a.anoFinal !== null);
+    const demais = lista.filter(a => !(a.isManual && a.anoFinal !== null) && a.anoFinal !== null);
+
+    const usoPorAno = {};
+    confirmados.forEach(a => {
+      usoPorAno[a.anoFinal] = (usoPorAno[a.anoFinal] || 0) + 1;
+    });
+    Object.keys(usoPorAno).forEach(ano => {
+      if(usoPorAno[ano] > cap){
+        alertas.push(`${tipo}: ${usoPorAno[ano]} renovação(ões) já confirmada(s) para ${ano} excedem o teto de ${cap}/ano definido.`);
+      }
+    });
+
+    demais.sort((x,y) => (x.anoFinal - y.anoFinal) || (y.indiceAtual - x.indiceAtual));
+    demais.forEach(a => {
+      let ano = a.anoFinal;
+      let tentativas = 0;
+      while((usoPorAno[ano] || 0) >= cap && tentativas < 40){
+        ano++;
+        tentativas++;
+      }
+      usoPorAno[ano] = (usoPorAno[ano] || 0) + 1;
+      a.anoExecucao = ano;
+      a.atrasadoPorCapital = ano > a.anoFinal;
+    });
+  });
+
+  return { list: analysisList, alertas };
+}
+
+function getAnalysisComCapacidade(list){
+  const analysis = getAnalysis(list);
+  const { alertas } = applyCapacidade(analysis, state.premissas);
+  return { analysis, alertas };
+}
+
+// ---------- PLANO DE APROVAÇÃO (curadoria humana sobre a sugestão do modelo) ----------
+// Cada veículo pode ter um "plano": pendente (segue a sugestão automática), aprovado (confirma o
+// ano sugerido), adiado (empurrado manualmente para outro ano, com nota) ou removido (fora do
+// plano por enquanto, com nota). anoPlano() resolve qual ano realmente entra no Resumo.
+function getPlano(v){
+  return v.plano || { status:'pendente', anoAlvo:null, nota:'' };
+}
+function anoPlanoEfetivo(a){
+  const pl = getPlano(a);
+  if(pl.status === 'removido') return null;
+  if(pl.status === 'pendente') return null; // ainda não revisado — só entra no Resumo depois de aprovado/adiado
+  if(pl.status === 'adiado' && pl.anoAlvo) return pl.anoAlvo;
+  return a.anoExecucao; // aprovado: segue a sugestão do modelo (gatilho + teto de capital)
+}
+
+// ---------- RENDER: RESUMO ----------
+function renderResumo(){
+  const { analysis, alertas } = getAnalysisComCapacidade(visibleVehicles());
+  analysis.forEach(a => { a.anoPlano = anoPlanoEfetivo(a); a.planoInfo = getPlano(a); });
+  const p = state.premissas;
+  const tipos = TIPOS_POR_GRUPO[grupoAtivo];
+  const years = []; for(let y=p.anoAtual; y<p.anoAtual+p.anosProjecao; y++) years.push(y);
+
+  const totalVeic = analysis.length;
+  const contagemPorTipo = tipos.map(t=>`${analysis.filter(a=>a.tipo===t).length} ${t.toLowerCase()}${analysis.filter(a=>a.tipo===t).length===1?'':(t==='Cavalo Mecânico'?'s':'s')}`).join(' &middot; ');
+  const capex2026 = analysis.filter(a=>a.anoPlano===p.anoAtual).reduce((s,a)=>s+a.capex,0);
+  const n2026 = analysis.filter(a=>a.anoPlano===p.anoAtual).length;
+  const nRepresados = analysis.filter(a=>a.atrasadoPorCapital).length;
+  const nPendentes = analysis.filter(a=>a.anoExecucao!==null && a.planoInfo.status==='pendente').length;
+
+  let alertaHtml = '';
+  if(alertas.length){
+    alertaHtml = `<div class="info-box" style="background:var(--red-soft);border-color:#F3C6C6;color:#7A1F1F;margin-bottom:16px;">
+      <b>Atenção — teto de capital excedido:</b><br>${alertas.map(a=>`&bull; ${a}`).join('<br>')}
+    </div>`;
+  }
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Frota ${grupoAtivo === 'Pesada' ? 'pesada' : 'leve'}</div><div class="kpi-value">${totalVeic}</div><div class="kpi-note">${contagemPorTipo}</div></div>
+    <div class="kpi red"><div class="kpi-label">Capex ${p.anoAtual} (aprovado)</div><div class="kpi-value">${fmtBRL(capex2026)}</div><div class="kpi-note">${n2026} veículo(s) aprovado(s)/adiado(s) para este ano</div></div>
+    <div class="kpi blue"><div class="kpi-label">Capex ${p.anoAtual}-${p.anoAtual+p.anosProjecao-1}</div><div class="kpi-value">${fmtBRL(analysis.filter(a=>a.anoPlano && a.anoPlano<p.anoAtual+p.anosProjecao).reduce((s,a)=>s+a.capex,0))}</div><div class="kpi-note">plano aprovado, respeitando teto de capital</div></div>
+    <div class="kpi ${nPendentes?'red':'green'}"><div class="kpi-label">Aguardando revisão no Plano</div><div class="kpi-value">${nPendentes}</div><div class="kpi-note">${nPendentes? 'ainda não aprovados/adiados' : 'tudo revisado'}</div></div>
+  `;
+
+  // calendario (agora pelo PLANO APROVADO: sugestão do modelo, mas com aprovação/adiamento humano)
+  let calHtml = alertaHtml;
+  years.forEach(y=>{
+    const list = analysis.filter(a=>a.anoPlano===y).sort((a,b)=>b.capex-a.capex);
+    const cls = y===p.anoAtual ? 'y2026' : (y===p.anoAtual+1 ? 'y2027' : '');
+    const capexY = list.reduce((s,a)=>s+a.capex,0);
+    calHtml += `<div class="calendar-year ${cls}">
+      <h4>${y} &middot; ${list.length} veículo(s) &middot; ${fmtBRL(capexY)}</h4>
+      <div class="plates">${list.length? list.map(a=>{
+        const marca = a.planoInfo.status==='adiado' ? ' 👤' : (a.atrasadoPorCapital ? ' ⏳' : '');
+        const tip = a.planoInfo.status==='adiado' ? `adiado manualmente (sugestão era ${a.anoExecucao})` : (a.atrasadoPorCapital ? `ano ideal seria ${a.anoFinal}` : '');
+        return `<span class="plate" ${tip?`style="opacity:.85" title="${tip}"`:''}><span class="flag"></span><span class="txt">${a.placa}${marca}</span></span>`;
+      }).join('') : '<span class="note">nenhum veículo aprovado/adiado para este ano ainda</span>'}</div>
+    </div>`;
+  });
+  const alemHorizonte = analysis.filter(a=>a.anoPlano && a.anoPlano>=p.anoAtual+p.anosProjecao);
+  if(alemHorizonte.length){
+    calHtml += `<div class="calendar-year"><h4>Depois de ${years[years.length-1]}</h4>
+      <div class="plates">${alemHorizonte.map(a=>`<span class="plate" style="opacity:.75"><span class="flag"></span><span class="txt">${a.placa} → ${a.anoPlano}</span></span>`).join('')}</div></div>`;
+  }
+  document.getElementById('calYearsN').textContent = years.length + ' anos';
+  document.getElementById('calendarBox').innerHTML = calHtml;
+
+  // cards por tipo
+  function tabelaResumo(tipo){
+    let rows = years.map(y=>{
+      const list = analysis.filter(a=>a.tipo===tipo && a.anoPlano===y);
+      return {ano:y, n:list.length, capex:list.reduce((s,a)=>s+a.capex,0)};
+    });
+    const posN = analysis.filter(a=>a.tipo===tipo && (a.anoPlano===null || a.anoPlano>=p.anoAtual+p.anosProjecao)).length;
+    const totalN = rows.reduce((s,r)=>s+r.n,0);
+    const totalCapex = rows.reduce((s,r)=>s+r.capex,0);
+    const teto = state.premissas.tetoAnual ? state.premissas.tetoAnual[tipo] : null;
+    let html = `<thead><tr><th>Ano</th><th>Nº veículos</th><th>Capex</th></tr></thead><tbody>`;
+    rows.forEach(r=>{
+      const estourou = teto && r.n > teto;
+      html += `<tr${estourou?' class="tl-trigger"':''}><td>${r.ano}${teto?` <span class="note">(teto ${teto})</span>`:''}</td><td class="num">${r.n}</td><td class="num">${fmtBRL(r.capex)}</td></tr>`;
+    });
+    html += `<tr><td>Após ${years[years.length-1]}</td><td class="num">${posN}</td><td class="num">—</td></tr>`;
+    html += `<tr style="font-weight:700;background:#F4F6F7;"><td>Total no horizonte</td><td class="num">${totalN}</td><td class="num">${fmtBRL(totalCapex)}</td></tr>`;
+    html += `</tbody>`;
+    return html;
+  }
+  document.getElementById('resumoTipoCards').innerHTML = tipos.map(t=>
+    `<div class="card"><h3 class="card-title"><span class="badge ${badgeClassForTipo(t)}">${t}</span></h3><div class="tbl-scroll"><table>${tabelaResumo(t)}</table></div></div>`
+  ).join('');
+
+  // ---- Retorno do Capex (ROI agregado) ----
+  const recomendados = analysis.filter(a => a.anoPlano !== null && a.anoPlano < p.anoAtual + p.anosProjecao);
+  const capexRecomendado = recomendados.reduce((s,a)=>s+a.capex,0);
+  const economiaAnualTotal = recomendados.reduce((s,a)=>s+a.diferencaCAMxCAN,0);
+  const nPositivos = recomendados.filter(a=>a.diferencaCAMxCAN>0).length;
+  const roiPct = capexRecomendado>0 ? economiaAnualTotal/capexRecomendado : 0;
+  document.getElementById('roiCapexGrid').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Veículos recomendados no horizonte</div><div class="kpi-value">${recomendados.length}</div><div class="kpi-note">${fmtBRL(capexRecomendado)} de capex total</div></div>
+    <div class="kpi ${economiaAnualTotal>=0?'green':'red'}"><div class="kpi-label">Economia anualizada (CAM − CAN somado)</div><div class="kpi-value">${fmtBRL(economiaAnualTotal)}</div><div class="kpi-note">por ano, se todos forem trocados</div></div>
+    <div class="kpi ${roiPct>=0?'green':'red'}"><div class="kpi-label">Retorno anual sobre o capex</div><div class="kpi-value">${fmtPct(roiPct)}</div><div class="kpi-note">economia anualizada ÷ capex total</div></div>
+    <div class="kpi blue"><div class="kpi-label">Com retorno financeiro positivo</div><div class="kpi-value">${nPositivos} / ${recomendados.length}</div><div class="kpi-note">o resto entra por idade/km/risco, não por economia</div></div>
+  `;
+  document.getElementById('roiCapexMsg').innerHTML = economiaAnualTotal >= 0
+    ? `<p class="note">No agregado, trocar os veículos recomendados <b>reduz</b> o custo anualizado da frota. Mas repare no card "com retorno financeiro positivo": ${recomendados.length - nPositivos} veículo(s) do total têm CAM menor que CAN (ou seja, manter ainda seria mais barato) — esses estão na lista por idade, km ou risco operacional, não porque a conta financeira pura recomende, então o resultado positivo agregado vem principalmente de outros.</p>`
+    : `<p class="note">No agregado, o retorno financeiro puro (CAM vs CAN) desses veículos é <b>negativo</b> — ou seja, do ponto de vista só de depreciação + manutenção, manter sairia mais barato. Isso é esperado para frota pesada: a depreciação de um 0km nos primeiros anos costuma pesar mais que a manutenção que se economiza. A motivação real para trocar esses veículos é idade/km/risco operacional (gatilhos definidos em Premissas), não retorno financeiro imediato.</p>`;
+
+  renderChart(years, analysis, tipos);
+}
+
+let chartInstance = null;
+const CHART_COLORS = ['#2F6FED','#F2A93B','#2E9E6D','#D64545'];
+function renderChart(years, analysis, tipos){
+  const ctx = document.getElementById('capexChart');
+  const datasets = tipos.map((t,i)=>({
+    label: t, backgroundColor: CHART_COLORS[i % CHART_COLORS.length], borderRadius:4,
+    data: years.map(y=>analysis.filter(a=>a.tipo===t && a.anoPlano===y).reduce((s,a)=>s+a.capex,0))
+  }));
+  if(chartInstance){ chartInstance.destroy(); }
+  chartInstance = new Chart(ctx, {
+    type:'bar',
+    data:{ labels: years, datasets },
+    options:{
+      responsive:true,
+      scales:{ x:{stacked:true, grid:{display:false}}, y:{stacked:true, ticks:{callback:(v)=>'R$ '+(v/1000).toLocaleString('pt-BR')+'k'}} },
+      plugins:{ legend:{position:'bottom', labels:{font:{family:'Inter'}}}, tooltip:{callbacks:{label:(c)=>c.dataset.label+': '+fmtBRL(c.raw)}} }
+    }
+  });
+}
+
+// ---------- RENDER: PREMISSAS ----------
+function renderPremissas(){
+  const p = state.premissas;
+  document.getElementById('pAnoAtual').value = p.anoAtual;
+  document.getElementById('pAnosProjecao').value = p.anosProjecao;
+  document.getElementById('pAnoMinimo').value = p.anoMinimoNovasRenovacoes;
+  document.getElementById('anoMinimoEcho').textContent = p.anoMinimoNovasRenovacoes;
+
+  // overrides table
+  const withOverride = state.vehicles.filter(v=>v.anoConfirmado);
+  let ovHtml = '<thead><tr><th>Placa</th><th>Modelo</th><th>Tipo</th><th>Ano confirmado</th><th></th></tr></thead><tbody>';
+  withOverride.forEach(v=>{
+    ovHtml += `<tr><td><span class="plate"><span class="flag"></span><span class="txt">${v.placa}</span></span></td><td>${v.modelo}</td><td><span class="badge ${badgeClassForTipo(v.tipo)}">${v.tipo}</span></td><td class="num"><span class="badge manual">${v.anoConfirmado}</span></td><td><button class="btn sm danger" data-remove-override="${v.id}">remover</button></td></tr>`;
+  });
+  if(!withOverride.length) ovHtml += `<tr><td colspan="5" class="note">nenhuma renovação confirmada manualmente</td></tr>`;
+  ovHtml += '</tbody>';
+  document.getElementById('tblOverrides').innerHTML = ovHtml;
+
+  // gatilhos
+  let gHtml = '<thead><tr><th>Tipo</th><th>Limite manutenção / valor mercado</th><th>Idade limite (anos)</th><th>KM limite</th></tr></thead><tbody>';
+  Object.keys(p.gatilhos).forEach(tipo=>{
+    const g = p.gatilhos[tipo];
+    const semKm = g.km >= 999999999;
+    gHtml += `<tr>
+      <td><span class="badge ${badgeClassForTipo(tipo)}">${tipo}</span></td>
+      <td><input type="number" step="0.01" style="width:90px" value="${(g.pct*100).toFixed(0)}" data-g="${tipo}" data-f="pct"> %</td>
+      <td><input type="number" style="width:80px" value="${g.idade}" data-g="${tipo}" data-f="idade"> anos</td>
+      <td>${semKm ? '<span class="note">sem dado de km/horímetro ainda — gatilho por km desativado</span>' : `<input type="number" style="width:100px" value="${g.km}" data-g="${tipo}" data-f="km"> km`}</td>
+    </tr>`;
+  });
+  gHtml += '</tbody>';
+  document.getElementById('tblGatilhos').innerHTML = gHtml;
+
+  // teto anual de capital
+  if(!p.tetoAnual) p.tetoAnual = {};
+  let tetoHtml = '<thead><tr><th>Tipo</th><th>Teto de renovações / ano</th></tr></thead><tbody>';
+  Object.keys(p.gatilhos).forEach(tipo=>{
+    const val = p.tetoAnual[tipo];
+    tetoHtml += `<tr>
+      <td><span class="badge ${badgeClassForTipo(tipo)}">${tipo}</span></td>
+      <td><input type="number" min="0" style="width:100px" value="${val!=null?val:''}" placeholder="sem teto" data-teto="${tipo}"></td>
+    </tr>`;
+  });
+  tetoHtml += '</tbody>';
+  document.getElementById('tblTetoAnual').innerHTML = tetoHtml;
+
+  // precos
+  let prHtml = '<thead><tr><th>Modelo canônico</th><th>Tipo</th><th>Preço 0km (R$)</th><th>Fonte / observação</th><th></th></tr></thead><tbody>';
+  Object.keys(p.precos).sort().forEach(m=>{
+    prHtml += `<tr>
+      <td>${m}</td>
+      <td><span class="badge ${badgeClassForTipo(p.tiposModelo[m])}">${p.tiposModelo[m]||'-'}</span></td>
+      <td><input type="number" style="width:120px" value="${p.precos[m]}" data-preco="${m}"></td>
+      <td><input type="text" value="${(p.fontes[m]||'').replace(/"/g,'&quot;')}" data-fonte="${m}"></td>
+      <td><button class="btn sm danger" data-remove-modelo="${m}">remover</button></td>
+    </tr>`;
+  });
+  prHtml += '</tbody>';
+  document.getElementById('tblPrecos').innerHTML = prHtml;
+
+  // depreciacao
+  let depHtml = '<thead><tr><th>Idade (anos)</th><th>% valor residual</th></tr></thead><tbody>';
+  p.depreciacao.forEach((row,i)=>{
+    depHtml += `<tr><td>${row[0]}</td><td><input type="number" step="1" style="width:90px" value="${(row[1]*100).toFixed(0)}" data-dep-idx="${i}"> %</td></tr>`;
+  });
+  depHtml += '</tbody>';
+  document.getElementById('tblDepreciacao').innerHTML = depHtml;
+
+  // custo de manutencao esperado de um 0km, por tipo
+  if(!p.custoNovoAnual) p.custoNovoAnual = {};
+  let cnHtml = '<thead><tr><th>Tipo</th><th>Custo manut. esperado de um 0km (R$/ano)</th></tr></thead><tbody>';
+  Object.keys(p.gatilhos).forEach(tipo=>{
+    const val = p.custoNovoAnual[tipo];
+    cnHtml += `<tr>
+      <td><span class="badge ${badgeClassForTipo(tipo)}">${tipo}</span></td>
+      <td>${val!=null
+        ? `<input type="number" style="width:120px" value="${val}" data-custonovo="${tipo}">`
+        : `<span class="note">sem dado ainda — usando 1% do preço 0km como estimativa</span> <button class="btn sm" data-set-custonovo="${tipo}">definir valor</button>`}</td>
+    </tr>`;
+  });
+  cnHtml += '</tbody>';
+  document.getElementById('tblCustoNovo').innerHTML = cnHtml;
+
+  // calibragem: indice manutencao/valor medio por idade, por tipo, calculado da frota atual
+  document.getElementById('calibGrupoLabel').textContent = grupoAtivo === 'Pesada' ? '— Frota Pesada' : '— Frota Leve';
+  const analiseCalib = getAnalysis(visibleVehicles());
+  const tiposCalib = TIPOS_POR_GRUPO[grupoAtivo];
+  const porTipoIdade = {};
+  tiposCalib.forEach(t=>{ porTipoIdade[t] = {}; });
+  analiseCalib.forEach(a=>{
+    if(a.idadeAtual<=0 || !a.valorMercadoAtual) return;
+    const bucket = porTipoIdade[a.tipo][a.idadeAtual] || (porTipoIdade[a.tipo][a.idadeAtual] = []);
+    bucket.push(a.indiceAtual);
+  });
+  let calibHtml = '<thead><tr><th>Tipo</th><th>Idade (anos)</th><th>Nº veículos</th><th>Índice manut./valor médio</th></tr></thead><tbody>';
+  tiposCalib.forEach(t=>{
+    const idades = Object.keys(porTipoIdade[t]).map(Number).sort((a,b)=>a-b);
+    if(!idades.length){ calibHtml += `<tr><td><span class="badge ${badgeClassForTipo(t)}">${t}</span></td><td colspan="3" class="note">sem dados suficientes</td></tr>`; return; }
+    idades.forEach(idade=>{
+      const vals = porTipoIdade[t][idade];
+      const media = vals.reduce((s,v)=>s+v,0)/vals.length;
+      const acima = media >= p.gatilhos[t].pct;
+      calibHtml += `<tr${acima?' class="tl-trigger"':''}><td><span class="badge ${badgeClassForTipo(t)}">${t}</span></td><td class="num">${idade}</td><td class="num">${vals.length}</td><td class="num">${fmtPct(media)}</td></tr>`;
+    });
+  });
+  calibHtml += '</tbody>';
+  document.getElementById('tblCalibragem').innerHTML = calibHtml;
+}
+
+// ---------- RENDER: CLASSIFICACAO ----------
+const CLASS_INFO = {
+  'Pesada': {
+    sub: 'Como cada modelo de veículo da frota pesada foi separado entre Caminhão (operação de distribuição, carroceria fixa) e Cavalo Mecânico (unidade tratora para reboque de carreta em rodovia).',
+    info: '<b>Critério usado:</b> Cavalo Mecânico = unidade tratora (5ª roda) de alta potência para reboque de semirreboque em rodovia (ex.: Scania R450, VW Meteor 28.460, MB Axor 2544 em versão de alta potência). Caminhão = unidade rígida (toco/truck) com carroceria fixa para distribuição urbana/regional. Revise e ajuste o Tipo diretamente na aba Frota &amp; Dados caso a configuração real de algum veículo seja diferente.'
+  },
+  'Leve': {
+    sub: 'Como cada veículo da frota leve foi separado entre Moto, Carro e Empilhadeira — cada um com gatilho de renovação próprio, calibrado a partir do custo médio de manutenção observado por idade.',
+    info: '<b>Critério usado:</b> Moto = motocicletas de uso comercial/entrega (ex.: Honda CG 160). Carro = veículos leves de passeio/utilitário (ex.: Renault Kwid, Fiat Mobi, Fiat Strada, VW Polo Track). Empilhadeira = equipamentos de movimentação em depósito (ex.: Toyota 8FG, Yale elétrica) — ainda sem histórico de custo/uso lançado, então o gatilho por enquanto considera só a idade do equipamento.'
+  }
+};
+function renderClassificacao(){
+  document.getElementById('classPageSub').textContent = CLASS_INFO[grupoAtivo].sub;
+  document.getElementById('classInfoBox').innerHTML = CLASS_INFO[grupoAtivo].info;
+  const map = {};
+  visibleVehicles().forEach(v=>{
+    map[v.modelo] = {canon:v.modeloCanonico, tipo:v.tipo};
+  });
+  const keys = Object.keys(map).sort();
+  document.getElementById('classN').textContent = keys.length + ' modelos';
+  let html = '<thead><tr><th>Texto original (Marca/Modelo)</th><th>Modelo canônico</th><th>Tipo de operação</th></tr></thead><tbody>';
+  keys.forEach(k=>{
+    const m = map[k];
+    html += `<tr><td>${k}</td><td>${m.canon}</td><td><span class="badge ${badgeClassForTipo(m.tipo)}">${m.tipo}</span></td></tr>`;
+  });
+  if(!keys.length) html += '<tr><td colspan="3" class="note">nenhum veículo cadastrado neste grupo ainda</td></tr>';
+  html += '</tbody>';
+  document.getElementById('tblClassificacao').innerHTML = html;
+}
+
+// ---------- RENDER: FROTA ----------
+let frotaFilterTipo = 'todos';
+let frotaSearchTerm = '';
+function renderFrota(){
+  let list = visibleVehicles();
+  if(frotaFilterTipo !== 'todos') list = list.filter(v=>v.tipo===frotaFilterTipo);
+  if(frotaSearchTerm) list = list.filter(v => (v.placa+' '+v.modelo).toLowerCase().includes(frotaSearchTerm.toLowerCase()));
+  list.sort((a,b)=> a.tipo===b.tipo ? a.placa.localeCompare(b.placa) : a.tipo.localeCompare(b.tipo));
+
+  let html = '<thead><tr><th>Placa</th><th>Modelo</th><th>Tipo</th><th>Unidade</th><th>Ano fab.</th><th>KM atual</th><th>Últ. custo manut.</th><th></th></tr></thead><tbody>';
+  list.forEach(v=>{
+    const anos = Object.keys(v.costs).map(Number).sort((a,b)=>a-b);
+    const last = anos.length ? anos[anos.length-1] : null;
+    html += `<tr>
+      <td><span class="plate"><span class="flag"></span><span class="txt">${v.placa}</span></span></td>
+      <td>${v.modelo}<br><span class="note">${v.modeloCanonico}</span></td>
+      <td><span class="badge ${badgeClassForTipo(v.tipo)}">${v.tipo}</span></td>
+      <td class="num">${v.unidade || '—'}</td>
+      <td class="num">${v.ano}</td>
+      <td class="num">${v.km ? fmtNum(v.km) : '—'}</td>
+      <td class="num">${last? fmtBRL(v.costs[last]) + ' ('+last+')' : '—'}</td>
+      <td><button class="btn sm" data-edit-veiculo="${v.id}">editar</button></td>
+    </tr>`;
+  });
+  if(!list.length) html += '<tr><td colspan="8" class="note">nenhum veículo encontrado neste grupo</td></tr>';
+  html += '</tbody>';
+  document.getElementById('tblFrota').innerHTML = html;
+}
+
+// ---------- RENDER: ANALISE ----------
+let analiseFilterTipo = 'todos';
+let analiseFilterAno = 'todos';
+let analiseSearchTerm = '';
+let analiseSortMode = 'ano';
+function populateAnoFilterOptions(){
+  const sel = document.getElementById('analiseFilterAno');
+  const p = state.premissas;
+  const years = []; for(let y=p.anoAtual; y<p.anoAtual+p.anosProjecao; y++) years.push(y);
+  const prevValue = analiseFilterAno;
+  sel.innerHTML = '<option value="todos">Todos os anos</option>' +
+    years.map(y=>`<option value="${y}">${y}</option>`).join('') +
+    `<option value="apos">Após ${years[years.length-1]}</option>`;
+  const stillValid = prevValue==='todos' || prevValue==='apos' || years.includes(Number(prevValue));
+  analiseFilterAno = stillValid ? prevValue : 'todos';
+  sel.value = analiseFilterAno;
+}
+function renderAnalise(){
+  populateAnoFilterOptions();
+  const { analysis } = getAnalysisComCapacidade(visibleVehicles());
+  let list = analysis;
+  if(analiseFilterTipo !== 'todos') list = list.filter(v=>v.tipo===analiseFilterTipo);
+  if(analiseFilterAno !== 'todos'){
+    if(analiseFilterAno === 'apos') list = list.filter(v=>v.anoExecucao===null || v.anoExecucao>=state.premissas.anoAtual+state.premissas.anosProjecao);
+    else list = list.filter(v=>v.anoExecucao===Number(analiseFilterAno));
+  }
+  if(analiseSearchTerm) list = list.filter(v => (v.placa+' '+v.modelo).toLowerCase().includes(analiseSearchTerm.toLowerCase()));
+
+  if(analiseSortMode === 'ano'){
+    list.sort((a,b)=>{
+      const av = a.anoExecucao===null ? 9999 : a.anoExecucao;
+      const bv = b.anoExecucao===null ? 9999 : b.anoExecucao;
+      return av - bv || b.indiceAtual - a.indiceAtual;
+    });
+  } else {
+    list.sort((a,b)=> b.indiceAtual - a.indiceAtual);
+  }
+
+  let html = `<thead><tr>
+    <th>Placa</th><th>Modelo</th><th>Tipo</th>
+    <th data-tip="Anos desde a fabricação (ano atual − ano de fabricação).">Idade</th>
+    <th>KM atual</th>
+    <th data-tip="Custo de manutenção lançado (ou projetado) para o ano atual do estudo.">Custo manut. (ano atual)</th>
+    <th data-tip="Preço 0km de referência × % de valor residual da curva de depreciação, na idade atual.">Valor mercado (ano atual)</th>
+    <th data-tip="Custo de manutenção do ano ÷ valor de mercado do ano. Quando ultrapassa o % limite de Premissas, é um dos critérios que aciona o gatilho.">Índice manut./valor</th>
+    <th data-tip="Mostra se algum dos 3 critérios (idade, km ou custo/valor) foi acionado dentro do horizonte de projeção, e qual.">Gatilho</th>
+    <th data-tip="Ano em que o gatilho indicaria a troca, sem olhar teto de capital — já considerando o ano mínimo definido em Premissas e qualquer confirmação manual.">Ano ideal (gatilho)</th>
+    <th data-tip="Ano em que a troca de fato acontece, respeitando o teto de renovações/ano por tipo definido em Premissas. Se for depois do ano ideal, é porque o teto empurrou.">Ano de execução (c/ teto)</th>
+    <th data-tip="Capex estimado para repor este veículo: o preço 0km de referência do modelo canônico.">Capex</th>
+    <th></th>
+  </tr></thead><tbody>`;
+  list.forEach(a=>{
+    const gat = a.motivo ? [a.motivo.idade?'idade':null, a.motivo.km?'km':null, a.motivo.custo?'custo':null].filter(Boolean).join(' + ') : '';
+    const gatilhoHoje = a.timeline[0] && a.timeline[0].gatGeral;
+    const gatBadge = gatilhoHoje
+      ? `<span class="badge trigger">aciona agora (${gat})</span>`
+      : (a.anoRecomendadoBruto!==null
+        ? `<span class="badge year-2027">segue operando &middot; projeção ${a.anoRecomendadoBruto}</span>`
+        : `<span class="badge ok">segue operando</span>`);
+    let anoBadge;
+    if(a.anoFinal===null){ anoBadge = `<span class="badge year-future">após horizonte</span>`; }
+    else {
+      const cls = a.anoFinal===state.premissas.anoAtual ? 'year-2026' : (a.anoFinal===state.premissas.anoAtual+1 ? 'year-2027' : 'year-future');
+      anoBadge = `<span class="badge ${cls}">${a.anoFinal}</span>`;
+    }
+    if(a.isManual) anoBadge += ` <span class="badge manual">confirmado</span>`;
+    let execBadge;
+    if(a.anoExecucao===null){ execBadge = `<span class="badge year-future">após horizonte</span>`; }
+    else {
+      const cls = a.anoExecucao===state.premissas.anoAtual ? 'year-2026' : (a.anoExecucao===state.premissas.anoAtual+1 ? 'year-2027' : 'year-future');
+      execBadge = `<span class="badge ${cls}">${a.anoExecucao}</span>`;
+    }
+    if(a.atrasadoPorCapital) execBadge += ` <span class="badge manual" title="teto de capital">⏳ teto</span>`;
+    html += `<tr>
+      <td><span class="plate"><span class="flag"></span><span class="txt">${a.placa}</span></span></td>
+      <td>${a.modelo}</td>
+      <td><span class="badge ${badgeClassForTipo(a.tipo)}">${a.tipo}</span></td>
+      <td class="num">${a.idadeAtual}a</td>
+      <td class="num">${fmtNum(a.km)}</td>
+      <td class="num">${fmtBRL(a.custoAtual)}</td>
+      <td class="num">${fmtBRL(a.valorMercadoAtual)}</td>
+      <td class="num">${fmtPct(a.indiceAtual)}</td>
+      <td>${gatBadge}</td>
+      <td>${anoBadge}</td>
+      <td>${execBadge}</td>
+      <td class="num">${fmtBRL(a.capex)}</td>
+      <td><button class="btn sm primary" data-detalhe="${a.id}">ver tudo</button></td>
+    </tr>`;
+  });
+  if(!list.length) html += '<tr><td colspan="13" class="note">nenhum veículo encontrado</td></tr>';
+  html += '</tbody>';
+  document.getElementById('tblAnalise').innerHTML = html;
+}
+
+function openDetalheModal(id){
+  const vBase = state.vehicles.find(v=>v.id===id);
+  const { analysis } = getAnalysisComCapacidade(state.vehicles.filter(v=>v.grupo===vBase.grupo));
+  const a = analysis.find(x=>x.id===id);
+  const p = state.premissas;
+
+  document.getElementById('detalheHeader').innerHTML = `
+    <div class="detail-head">
+      <span class="plate"><span class="flag"></span><span class="txt">${a.placa}</span></span>
+      <span class="detail-modelo">${a.modelo}</span>
+      <span class="badge ${badgeClassForTipo(a.tipo)}">${a.tipo}</span>
+      <span class="chip">modelo canônico: <b>${a.modeloCanonico}</b></span>
+    </div>
+    <div class="detail-sub">Ano de fabricação ${a.ano} &middot; comprado/registrado há ${a.idadeAtual} ano(s) &middot; ${fmtNum(a.km)} km rodados até hoje &middot; média de ${fmtNum(a.kmMedioAno)} km/ano</div>
+  `;
+
+  document.getElementById('detalheResumoCards').innerHTML = `
+    <div class="detail-card" data-tip="<b>Como é calculado:</b> KM atual ÷ idade do veículo (anos desde a fabricação). É a velocidade média de uso por ano, usada para projetar a quilometragem futura e verificar se o veículo vai bater o limite de KM do gatilho antes do previsto."><div class="lbl">KM médio / ano</div><div class="val">${fmtNum(a.kmMedioAno)}</div><div class="sub">km atual ÷ idade</div></div>
+    <div class="detail-card" data-tip="<b>Como é calculado:</b> variação média ao ano do custo de manutenção, comparando o último ano com dado real e o ano de 2 anos antes (CAGR). <b>Para que serve:</b> projeta o custo de manutenção dos anos futuros (2027 em diante) quando ainda não há dado real lançado. Um valor negativo significa que a manutenção caiu nos últimos anos; positivo, que está subindo."><div class="lbl">Crescimento anual da manutenção</div><div class="val">${fmtPct(a.cagr)}</div><div class="sub">CAGR sobre os últimos anos com dado real</div></div>
+    <div class="detail-card" data-tip="<b>O que é:</b> preço estimado de um veículo novo (0km) do mesmo modelo canônico, hoje. Vem da tabela de preços em Premissas — pode ser ajustado lá a qualquer momento. <b>Para que serve:</b> base para calcular o valor de mercado do veículo usado (via curva de depreciação) e o capex necessário para repor."><div class="lbl">Preço 0km de referência</div><div class="val">${fmtBRL(a.precoRef)}</div><div class="sub">modelo: ${a.modeloCanonico}</div></div>
+    <div class="detail-card" data-tip="<b>Como é calculado:</b> preço 0km de referência × % de valor residual da curva de depreciação, na idade atual do veículo. <b>Para que serve:</b> é o denominador do índice manutenção/valor — quanto menor o valor de mercado, mais fácil o custo de manutenção ultrapassar o % limite e acionar o gatilho."><div class="lbl">Valor de mercado hoje (${p.anoAtual})</div><div class="val">${fmtBRL(a.valorMercadoAtual)}</div><div class="sub">${fmtPct(a.residualAtual)} do 0km, pela curva de depreciação</div></div>
+  `;
+
+  let histHtml = '<thead><tr>' + a.historico.map(h=>`<th>${h.ano}</th>`).join('') + '</tr></thead><tbody><tr>' +
+    a.historico.map(h=>`<td class="num">${fmtBRL(h.custo)}</td>`).join('') + '</tr></tbody>';
+  if(!a.historico.length) histHtml = '<tbody><tr><td class="note">sem histórico de manutenção cadastrado para este veículo</td></tr></tbody>';
+  document.getElementById('tblDetalheHistorico').innerHTML = histHtml;
+
+  let tlHtml = `<thead><tr>
+    <th data-tip="Ano civil da projeção. Anos marcados '(proj.)' ainda não têm custo de manutenção real lançado — o valor é estimado pelo crescimento anual (CAGR).">Ano</th>
+    <th data-tip="<b>Como é calculado:</b> idade atual + nº de anos à frente. <b>Aciona o gatilho</b> quando atinge o limite de idade definido em Premissas para este tipo de operação.">Idade</th>
+    <th data-tip="<b>Como é calculado:</b> KM atual + (KM médio/ano × nº de anos à frente). <b>Aciona o gatilho</b> quando atinge o limite de KM definido em Premissas para este tipo de operação.">KM projetado</th>
+    <th data-tip="Custo de manutenção do ano. Até o último ano com dado real, é o valor lançado na Frota. Depois disso, é projetado: último custo real × (1 + crescimento anual)^nº de anos.">Custo manut.</th>
+    <th data-tip="% do preço 0km que o veículo ainda vale nessa idade, segundo a curva de depreciação (aba Premissas).">% resid.</th>
+    <th data-tip="<b>Como é calculado:</b> preço 0km de referência × % valor residual da idade do ano. É a base de comparação do índice manutenção/valor.">Valor mercado</th>
+    <th data-tip="<b>Como é calculado:</b> custo de manutenção do ano ÷ valor de mercado do ano. <b>Aciona o gatilho</b> quando ultrapassa o % limite definido em Premissas — sinal de que manter o veículo está custando caro demais perto do valor que ele ainda vale.">Índice manut./valor</th>
+    <th data-tip="Compara a idade do veículo nesse ano com o limite de idade definido em Premissas para o tipo de operação (caminhão ou cavalo mecânico).">Gatilho idade (≥${a.gatilhoParams.idade}a)</th>
+    <th data-tip="Compara a quilometragem projetada nesse ano com o limite de KM definido em Premissas para o tipo de operação.">Gatilho km (≥${fmtNum(a.gatilhoParams.km)})</th>
+    <th data-tip="Compara o índice manutenção/valor desse ano com o % limite definido em Premissas para o tipo de operação.">Gatilho custo (≥${fmtPct(a.gatilhoParams.pct)})</th>
+    <th data-tip="Basta 1 dos 3 gatilhos (idade, km ou custo) acionar para este ano ser sinalizado como candidato à renovação — respeitando o ano mínimo definido em Premissas e qualquer confirmação manual.">Resultado</th>
+  </tr></thead><tbody>`;
+  a.timeline.forEach(row=>{
+    const rowCls = (row.gatGeral ? 'tl-trigger ' : '') + (row.ano===p.anoAtual ? 'tl-current' : '');
+    tlHtml += `<tr class="${rowCls.trim()}">
+      <td>${row.ano}${row.projetado?' <span class="note">(proj.)</span>':''}</td>
+      <td class="num">${row.idade}a</td>
+      <td class="num">${fmtNum(row.km)}</td>
+      <td class="num">${fmtBRL(row.custo)}</td>
+      <td class="num">${fmtPct(row.residual)}</td>
+      <td class="num">${fmtBRL(row.valorMercado)}</td>
+      <td class="num">${fmtPct(row.indice)}</td>
+      <td><span class="mini-flag ${row.gatIdade?'on':'off'}"></span>${row.gatIdade?'aciona':'ok'}</td>
+      <td><span class="mini-flag ${row.gatKm?'on':'off'}"></span>${row.gatKm?'aciona':'ok'}</td>
+      <td><span class="mini-flag ${row.gatCusto?'on':'off'}"></span>${row.gatCusto?'aciona':'ok'}</td>
+      <td>${row.gatGeral? '<span class="badge trigger">aciona renovação</span>' : '<span class="badge ok">segue operando</span>'}</td>
+    </tr>`;
+  });
+  tlHtml += '</tbody>';
+  document.getElementById('tblDetalheTimeline').innerHTML = tlHtml;
+
+  const tendenciaTxt = a.tendenciaCustoMedio === 'caindo'
+    ? 'Está <b>caindo</b> — o custo médio por ano de posse ainda melhora se você mantiver o veículo (efeito da depreciação, que é maior nos primeiros anos e vai diluindo).'
+    : (a.tendenciaCustoMedio === 'subindo'
+      ? 'Está <b>subindo</b> — cada ano adicional está piorando o custo médio de posse.'
+      : 'Sem histórico suficiente para calcular a tendência.');
+
+  const camMaiorQueCan = a.diferencaCAMxCAN > 0;
+  const veredito = camMaiorQueCan
+    ? `<b>Trocar agora reduz seu custo anualizado em ${fmtBRL(a.diferencaCAMxCAN)}/ano.</b> Manter este veículo mais um ano (depreciação que ele ainda vai sofrer + manutenção esperada) custa mais do que a média de ter um 0km no lugar.`
+    : `<b>Manter ainda é mais barato em ${fmtBRL(-a.diferencaCAMxCAN)}/ano.</b> A depreciação que um veículo novo sofre nos primeiros anos (maior valor, maior perda em R$) ainda pesa mais do que manter este, mesmo somando a manutenção dele.`;
+
+  document.getElementById('detalheRoiCards').innerHTML = `
+    <div class="detail-card" data-tip="<b>Como é calculado:</b> perda de valor de mercado que ESTE veículo vai sofrer no próximo ano (depreciação) + manutenção projetada do próximo ano. É quanto custa, no total, manter o veículo por mais 1 ano."><div class="lbl">Custo de manter 1 ano a mais (CAM)</div><div class="val">${fmtBRL(a.CAM)}</div><div class="sub">depreciação (${fmtBRL(a.depreciacaoProximoAno)}) + manutenção (${fmtBRL(a.custoManutProximoAno)})</div></div>
+    <div class="detail-card" data-tip="<b>Como é calculado:</b> depreciação média de um veículo 0km do mesmo modelo nos 3 primeiros anos (ela é sempre maior em R$ que a de um veículo já usado, porque o preço-base é maior) + manutenção esperada de um 0km (premissa em Premissas)."><div class="lbl">Custo médio de ter um 0km (CAN)</div><div class="val">${fmtBRL(a.CAN)}</div><div class="sub">depreciação média (${fmtBRL(a.depreciacaoMedia3anosNovo)}) + manutenção (${fmtBRL(a.custoNovoAnualTipo)})</div></div>
+    <div class="detail-card" data-tip="<b>Como é calculado:</b> CAM − CAN. Positivo = manter este veículo custa mais, por ano, do que a média de ter um 0km (considerando depreciação dos dois lados). Negativo = manter ainda sai mais barato."><div class="lbl">Diferença (CAM − CAN)</div><div class="val">${fmtBRL(a.diferencaCAMxCAN)}</div><div class="sub">${camMaiorQueCan?'trocar reduz seu custo anual':'manter ainda é mais barato'}</div></div>
+    <div class="detail-card" data-tip="<b>Como é calculado:</b> manutenção projetada deste veículo nos próximos ${a.N_PAYBACK} anos, menos a manutenção esperada de um 0km no mesmo período. NÃO inclui depreciação de nenhum dos dois lados — é só o efeito da manutenção, um recorte mais simples da conta acima."><div class="lbl">Economia só de manutenção (${a.N_PAYBACK} anos)</div><div class="val">${fmtBRL(a.economiaManutencaoNAnos)}</div><div class="sub">${a.paybackAnos!=null ? 'payback de '+a.paybackAnos.toFixed(1)+' anos, sem contar depreciação' : 'sem payback só de manutenção'}</div></div>
+  `;
+  document.getElementById('detalheRoiMsg').innerHTML = `
+    <p class="note" style="margin-top:10px;">${veredito}</p>
+    <p class="note">Tendência do custo médio de posse (histórico completo, com depreciação já incluída): ${tendenciaTxt}</p>
+  `;
+
+  let concl;
+  if(a.anoFinal===null){
+    concl = `<div><div class="lbl">Conclusão</div><div class="val">Sem gatilho no horizonte de projeção</div></div><div><div class="lbl">Capex se fosse renovar hoje</div><div class="val">${fmtBRL(a.capex)}</div></div>`;
+  } else if(a.atrasadoPorCapital){
+    concl = `<div><div class="lbl">Ano ideal (gatilho)</div><div class="val">${a.anoFinal}</div></div><div><div class="lbl">Ano de execução real</div><div class="val">${a.anoExecucao} <span class="sep">⏳</span> represado pelo teto</div></div><div><div class="lbl">Capex estimado</div><div class="val">${fmtBRL(a.capex)}</div></div>`;
+  } else {
+    concl = `<div><div class="lbl">Ano de execução (recomendado)</div><div class="val">${a.anoExecucao}${a.isManual?' <span class="sep">•</span> confirmado manualmente':''}</div></div><div><div class="lbl">Capex estimado</div><div class="val">${fmtBRL(a.capex)}</div></div>`;
+  }
+  document.getElementById('detalheConclusaoBox').innerHTML = `<div class="conclusao-box">${concl}</div>`;
+  if(a.atrasadoPorCapital){
+    document.getElementById('detalheConclusaoBox').innerHTML += `<p class="note" style="margin-top:8px;">O gatilho indicaria renovar em ${a.anoFinal}, mas o teto de ${state.premissas.tetoAnual[a.tipo]} renovações/ano definido em Premissas para "${a.tipo}" já está ocupado por veículos mais críticos — esse entra na fila para ${a.anoExecucao}.</p>`;
+  }
+
+  document.getElementById('modalDetalhe').classList.add('open');
+}
+document.getElementById('tblAnalise').addEventListener('click', e=>{
+  const t = e.target.closest('[data-detalhe]');
+  if(!t) return;
+  openDetalheModal(t.dataset.detalhe);
+});
+document.getElementById('closeModalDetalhe').addEventListener('click', ()=> document.getElementById('modalDetalhe').classList.remove('open'));
+
+const TIPO_PLURAL = {'Caminhão':'Caminhões','Cavalo Mecânico':'Cavalos','Moto':'Motos','Carro':'Carros','Empilhadeira':'Empilhadeiras'};
+function renderTipoFilterButtons(){
+  const tipos = TIPOS_POR_GRUPO[grupoAtivo];
+  const buildHtml = () => `<button class="filter-btn active" data-tipo="todos">Todos</button>` +
+    tipos.map(t=>`<button class="filter-btn" data-tipo="${t}">${TIPO_PLURAL[t]||t}</button>`).join('');
+  document.getElementById('frotaFilter').innerHTML = buildHtml();
+  document.getElementById('analiseFilter').innerHTML = buildHtml();
+  frotaFilterTipo = 'todos';
+  analiseFilterTipo = 'todos';
+}
+
+function renderAll(){
+  renderTipoFilterButtons();
+  renderResumo();
+  renderPremissas();
+  renderClassificacao();
+  renderFrota();
+  renderAnalise();
+  renderPlano();
+}
+
+let planoAnoAtivo = null;
+function renderPlano(){
+  const { analysis } = getAnalysisComCapacidade(visibleVehicles());
+  analysis.forEach(a => { a.anoPlano = anoPlanoEfetivo(a); a.planoInfo = getPlano(a); });
+  const p = state.premissas;
+  const years = []; for(let y=p.anoAtual; y<p.anoAtual+p.anosProjecao; y++) years.push(y);
+  const allTabs = [...years, 'apos'];
+
+  if(planoAnoAtivo === null || !allTabs.includes(planoAnoAtivo)) planoAnoAtivo = years[0];
+
+  document.getElementById('planoAnoTabs').innerHTML = allTabs.map(y=>{
+    const label = y==='apos' ? `Após ${years[years.length-1]}` : y;
+    const active = y===planoAnoAtivo ? 'active' : '';
+    return `<button class="filter-btn ${active}" data-ano="${y}">${label}</button>`;
+  }).join('');
+
+  const listaAno = analysis.filter(a => {
+    if(a.anoExecucao === null) return false;
+    if(planoAnoAtivo === 'apos') return a.anoExecucao >= p.anoAtual+p.anosProjecao;
+    return a.anoExecucao === Number(planoAnoAtivo);
+  }).sort((a,b)=> b.indiceAtual - a.indiceAtual);
+
+  const total = listaAno.length;
+  const revisados = listaAno.filter(a=>a.planoInfo.status!=='pendente').length;
+  document.getElementById('planoProgresso').innerHTML = total
+    ? `<span class="chip"><b>${revisados}/${total}</b> revisados neste período</span>`
+    : '';
+
+  if(!listaAno.length){
+    document.getElementById('planoLista').innerHTML = `<div class="card"><p class="note">Nenhum veículo sugerido pelo modelo para este período.</p></div>`;
+    return;
+  }
+
+  const STATUS_LABEL = {pendente:'Pendente', aprovado:'Aprovado', adiado:'Adiado', removido:'Removido'};
+  document.getElementById('planoLista').innerHTML = listaAno.map(a=>{
+    const st = a.planoInfo.status;
+    let metaExtra = '';
+    if(st==='adiado') metaExtra = ` &middot; adiado para <b>${a.planoInfo.anoAlvo}</b>`;
+    if(a.atrasadoPorCapital) metaExtra += ` &middot; empurrado do ano ideal ${a.anoFinal} pelo teto de capital`;
+    return `<div class="plano-item is-${st}">
+      <div class="plano-info">
+        <div class="modelo"><span class="plate"><span class="flag"></span><span class="txt">${a.placa}</span></span> ${a.modelo} <span class="badge ${badgeClassForTipo(a.tipo)}">${a.tipo}</span></div>
+        <div class="plano-meta">idade ${a.idadeAtual}a &middot; índice manut./valor ${fmtPct(a.indiceAtual)} &middot; capex ${fmtBRL(a.capex)}${metaExtra}</div>
+        ${a.planoInfo.nota ? `<div class="plano-nota">"${a.planoInfo.nota}"</div>` : ''}
+      </div>
+      <div><span class="badge plano-${st}">${STATUS_LABEL[st]}</span></div>
+      <div class="plano-actions">
+        <button class="btn sm" data-plano-detalhe="${a.id}">ver tudo</button>
+        ${st!=='aprovado' ? `<button class="btn sm primary" data-plano-aprovar="${a.id}">✓ Aprovar</button>` : ''}
+        <button class="btn sm" data-plano-adiar="${a.id}">Adiar</button>
+        ${st!=='removido' ? `<button class="btn sm danger" data-plano-remover="${a.id}">Remover</button>` : `<button class="btn sm" data-plano-resetar="${a.id}">Reativar</button>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ---------- TOOLTIP SYSTEM ----------
+const tipBox = document.getElementById('tipBox');
+document.addEventListener('mouseover', (e)=>{
+  const t = e.target.closest('[data-tip]');
+  if(!t) return;
+  tipBox.innerHTML = t.getAttribute('data-tip');
+  tipBox.classList.add('show');
+});
+document.addEventListener('mousemove', (e)=>{
+  if(!tipBox.classList.contains('show')) return;
+  const pad = 16;
+  let x = e.clientX + pad;
+  let y = e.clientY + pad;
+  const boxW = 280, boxH = tipBox.offsetHeight || 60;
+  if(x + boxW > window.innerWidth - 10) x = e.clientX - boxW - pad;
+  if(y + boxH > window.innerHeight - 10) y = e.clientY - boxH - pad;
+  tipBox.style.left = x + 'px';
+  tipBox.style.top = y + 'px';
+});
+document.addEventListener('mouseout', (e)=>{
+  const t = e.target.closest('[data-tip]');
+  if(!t) return;
+  if(e.relatedTarget && t.contains(e.relatedTarget)) return;
+  tipBox.classList.remove('show');
+});
+
+// ---------- EVENTS: TABS ----------
+document.getElementById('tabs').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.tab-btn');
+  if(!btn) return;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+btn.dataset.view).classList.add('active');
+});
+
+document.getElementById('grupoToggle').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.grupo-btn');
+  if(!btn) return;
+  document.querySelectorAll('.grupo-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  grupoAtivo = btn.dataset.grupo;
+  frotaSearchTerm=''; document.getElementById('frotaSearch').value='';
+  analiseSearchTerm=''; document.getElementById('analiseSearch').value='';
+  renderAll();
+});
+
+// ---------- EVENTS: PREMISSAS ----------
+document.getElementById('pAnoAtual').addEventListener('change', e=>{ state.premissas.anoAtual = Number(e.target.value)||2026; onStateChanged(); });
+document.getElementById('pAnosProjecao').addEventListener('change', e=>{ state.premissas.anosProjecao = Math.max(1,Number(e.target.value)||5); onStateChanged(); });
+document.getElementById('pAnoMinimo').addEventListener('change', e=>{ state.premissas.anoMinimoNovasRenovacoes = Number(e.target.value)||state.premissas.anoAtual; onStateChanged(); });
+
+document.getElementById('tblGatilhos').addEventListener('change', e=>{
+  const t = e.target;
+  if(!t.dataset.g) return;
+  const tipo = t.dataset.g, campo = t.dataset.f;
+  let val = Number(t.value);
+  if(campo==='pct') val = val/100;
+  state.premissas.gatilhos[tipo][campo] = val;
+  onStateChanged();
+});
+
+document.getElementById('tblTetoAnual').addEventListener('change', e=>{
+  const t = e.target;
+  if(!t.dataset.teto) return;
+  if(!state.premissas.tetoAnual) state.premissas.tetoAnual = {};
+  const v = t.value.trim();
+  if(v === ''){ delete state.premissas.tetoAnual[t.dataset.teto]; }
+  else { state.premissas.tetoAnual[t.dataset.teto] = Math.max(0, Number(v)); }
+  onStateChanged();
+});
+
+document.getElementById('tblPrecos').addEventListener('change', e=>{
+  const t = e.target;
+  if(t.dataset.preco){ state.premissas.precos[t.dataset.preco] = Number(t.value)||0; onStateChanged(); }
+  if(t.dataset.fonte){ state.premissas.fontes[t.dataset.fonte] = t.value; onStateChanged(); }
+});
+document.getElementById('tblPrecos').addEventListener('click', e=>{
+  const t = e.target.closest('[data-remove-modelo]');
+  if(!t) return;
+  const m = t.dataset.removeModelo;
+  const emUso = state.vehicles.some(v=>v.modeloCanonico===m);
+  if(emUso){ alert('Esse modelo está em uso por pelo menos um veículo na Frota. Troque o modelo canônico desses veículos antes de remover.'); return; }
+  delete state.premissas.precos[m]; delete state.premissas.fontes[m]; delete state.premissas.tiposModelo[m];
+  onStateChanged();
+});
+
+document.getElementById('tblDepreciacao').addEventListener('change', e=>{
+  const t = e.target;
+  if(t.dataset.depIdx===undefined) return;
+  const i = Number(t.dataset.depIdx);
+  state.premissas.depreciacao[i][1] = Number(t.value)/100;
+  onStateChanged();
+});
+
+document.getElementById('tblCustoNovo').addEventListener('change', e=>{
+  const t = e.target;
+  if(!t.dataset.custonovo) return;
+  if(!state.premissas.custoNovoAnual) state.premissas.custoNovoAnual = {};
+  state.premissas.custoNovoAnual[t.dataset.custonovo] = Number(t.value)||0;
+  onStateChanged();
+});
+document.getElementById('tblCustoNovo').addEventListener('click', e=>{
+  const t = e.target.closest('[data-set-custonovo]');
+  if(!t) return;
+  const val = Number(prompt('Custo de manutenção esperado por ano de um 0km deste tipo (R$):', '500'));
+  if(!val) return;
+  if(!state.premissas.custoNovoAnual) state.premissas.custoNovoAnual = {};
+  state.premissas.custoNovoAnual[t.dataset.setCustonovo] = val;
+  onStateChanged();
+});
+
+document.getElementById('btnAddModelo').addEventListener('click', ()=>{
+  const nome = prompt('Nome do novo modelo canônico (ex: VW 24.280):');
+  if(!nome) return;
+  const todosTipos = [...TIPOS_POR_GRUPO['Pesada'], ...TIPOS_POR_GRUPO['Leve']];
+  const tipo = prompt('Tipo de operação deste modelo:\n' + todosTipos.map((t,i)=>(i+1)+'. '+t).join('\n') + '\n\nDigite o número:', '1');
+  const idx = Number(tipo) - 1;
+  const tipoFinal = todosTipos[idx] || todosTipos[0];
+  const preco = Number(prompt('Preço 0km de referência (R$):','400000')) || 400000;
+  state.premissas.precos[nome] = preco;
+  state.premissas.fontes[nome] = 'Cadastrado manualmente pelo usuário.';
+  state.premissas.tiposModelo[nome] = tipoFinal;
+  onStateChanged();
+});
+
+document.getElementById('btnResetAll').addEventListener('click', ()=>{
+  if(!confirm('Isso vai restaurar a frota e as premissas para os dados originais do estudo, apagando qualquer edição feita neste navegador. Continuar?')) return;
+  state = { vehicles: clone(DEFAULT_VEHICLES), premissas: clone(DEFAULT_PREMISSAS) };
+  onStateChanged();
+});
+
+// overrides
+document.getElementById('btnAddOverride').addEventListener('click', ()=>{
+  const sel = document.getElementById('ovPlaca');
+  sel.innerHTML = state.vehicles.map(v=>`<option value="${v.id}">${v.placa} — ${v.modelo}</option>`).join('');
+  document.getElementById('ovAno').value = state.premissas.anoAtual;
+  document.getElementById('modalOverride').classList.add('open');
+});
+document.getElementById('closeModalOverride').addEventListener('click', ()=> document.getElementById('modalOverride').classList.remove('open'));
+document.getElementById('btnSaveOverride').addEventListener('click', ()=>{
+  const id = document.getElementById('ovPlaca').value;
+  const ano = Number(document.getElementById('ovAno').value);
+  const v = state.vehicles.find(x=>x.id===id);
+  if(v){ v.anoConfirmado = ano; }
+  document.getElementById('modalOverride').classList.remove('open');
+  onStateChanged();
+});
+document.getElementById('tblOverrides').addEventListener('click', e=>{
+  const t = e.target.closest('[data-remove-override]');
+  if(!t) return;
+  const v = state.vehicles.find(x=>x.id===t.dataset.removeOverride);
+  if(v) v.anoConfirmado = null;
+  onStateChanged();
+});
+
+// ---------- EVENTS: FROTA / CLASSIFICACAO / ANALISE filters ----------
+document.getElementById('frotaFilter').addEventListener('click', e=>{
+  const b = e.target.closest('.filter-btn'); if(!b) return;
+  document.querySelectorAll('#frotaFilter .filter-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); frotaFilterTipo = b.dataset.tipo; renderFrota();
+});
+document.getElementById('frotaSearch').addEventListener('input', e=>{ frotaSearchTerm = e.target.value; renderFrota(); });
+
+document.getElementById('analiseFilter').addEventListener('click', e=>{
+  const b = e.target.closest('.filter-btn'); if(!b) return;
+  document.querySelectorAll('#analiseFilter .filter-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); analiseFilterTipo = b.dataset.tipo; renderAnalise();
+});
+document.getElementById('analiseSearch').addEventListener('input', e=>{ analiseSearchTerm = e.target.value; renderAnalise(); });
+document.getElementById('analiseFilterAno').addEventListener('change', e=>{ analiseFilterAno = e.target.value; renderAnalise(); });
+document.getElementById('analiseSort').addEventListener('click', e=>{
+  const b = e.target.closest('.filter-btn'); if(!b) return;
+  document.querySelectorAll('#analiseSort .filter-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); analiseSortMode = b.dataset.sort; renderAnalise();
+});
+
+// ---------- EVENTS: PLANO DE APROVAÇÃO ----------
+document.getElementById('planoAnoTabs').addEventListener('click', e=>{
+  const b = e.target.closest('.filter-btn'); if(!b) return;
+  planoAnoAtivo = isNaN(Number(b.dataset.ano)) ? b.dataset.ano : Number(b.dataset.ano);
+  renderPlano();
+});
+
+document.getElementById('btnAprovarTodosPendentes').addEventListener('click', ()=>{
+  const { analysis } = getAnalysisComCapacidade(visibleVehicles());
+  const p = state.premissas;
+  const pendentesDoAno = analysis.filter(a=>{
+    if(a.anoExecucao === null) return false;
+    if(getPlano(a).status !== 'pendente') return false;
+    if(planoAnoAtivo === 'apos') return a.anoExecucao >= p.anoAtual+p.anosProjecao;
+    return a.anoExecucao === Number(planoAnoAtivo);
+  });
+  if(!pendentesDoAno.length){ alert('Não há veículos pendentes neste período.'); return; }
+  if(!confirm(`Aprovar os ${pendentesDoAno.length} veículo(s) pendente(s) deste período, na sugestão do modelo?`)) return;
+  pendentesDoAno.forEach(a=>{
+    const v = state.vehicles.find(x=>x.id===a.id);
+    v.plano = { status:'aprovado', anoAlvo:null, nota:'' };
+  });
+  onStateChanged();
+});
+
+function setPlano(id, novoPlano){
+  const v = state.vehicles.find(x=>x.id===id);
+  if(!v) return;
+  v.plano = novoPlano;
+  onStateChanged();
+}
+
+document.getElementById('planoLista').addEventListener('click', e=>{
+  const idApr = e.target.closest('[data-plano-aprovar]');
+  if(idApr){ const v=state.vehicles.find(x=>x.id===idApr.dataset.planoAprovar); setPlano(idApr.dataset.planoAprovar, {status:'aprovado', anoAlvo:null, nota:(v&&v.plano&&v.plano.nota)||''}); return; }
+
+  const idRes = e.target.closest('[data-plano-resetar]');
+  if(idRes){ setPlano(idRes.dataset.planoResetar, null); return; }
+
+  const idAdiar = e.target.closest('[data-plano-adiar]');
+  if(idAdiar){ openPlanoAcaoModal(idAdiar.dataset.planoAdiar, 'adiar'); return; }
+
+  const idRemover = e.target.closest('[data-plano-remover]');
+  if(idRemover){ openPlanoAcaoModal(idRemover.dataset.planoRemover, 'remover'); return; }
+
+  const idDet = e.target.closest('[data-plano-detalhe]');
+  if(idDet){ openDetalheModal(idDet.dataset.planoDetalhe); return; }
+});
+
+let planoAcaoContexto = { id:null, tipo:null };
+function openPlanoAcaoModal(id, tipo){
+  planoAcaoContexto = { id, tipo };
+  const v = state.vehicles.find(x=>x.id===id);
+  document.getElementById('modalPlanoAcaoTitle').textContent = tipo==='adiar' ? `Adiar renovação — ${v.placa}` : `Remover do plano — ${v.placa}`;
+  document.getElementById('modalPlanoAcaoAnoField').style.display = tipo==='adiar' ? 'block' : 'none';
+  if(tipo==='adiar'){
+    const p = state.premissas;
+    const analysisTmp = computeVehicle(v, p);
+    const base = analysisTmp.anoExecucao || p.anoAtual;
+    const opts = [];
+    for(let y=p.anoAtual; y<=p.anoAtual+p.anosProjecao+6; y++) opts.push(y);
+    const sel = document.getElementById('planoNovoAno');
+    sel.innerHTML = opts.map(y=>`<option value="${y}">${y}</option>`).join('');
+    sel.value = Math.min(base+1, opts[opts.length-1]);
+  }
+  document.getElementById('planoNota').value = (v.plano && v.plano.nota) || '';
+  document.getElementById('modalPlanoAcao').classList.add('open');
+}
+document.getElementById('closeModalPlanoAcao').addEventListener('click', ()=> document.getElementById('modalPlanoAcao').classList.remove('open'));
+document.getElementById('btnSalvarPlanoAcao').addEventListener('click', ()=>{
+  const { id, tipo } = planoAcaoContexto;
+  const nota = document.getElementById('planoNota').value.trim();
+  if(tipo==='adiar'){
+    setPlano(id, { status:'adiado', anoAlvo: Number(document.getElementById('planoNovoAno').value), nota });
+  } else {
+    setPlano(id, { status:'removido', anoAlvo:null, nota });
+  }
+  document.getElementById('modalPlanoAcao').classList.remove('open');
+});
+
+// ---------- EVENTS: VEICULO MODAL ----------
+let editingId = null;
+function populateMvTipo(grupo, selectedTipo){
+  const tipos = TIPOS_POR_GRUPO[grupo];
+  const sel = document.getElementById('mvTipo');
+  sel.innerHTML = tipos.map(t=>`<option value="${t}">${t}</option>`).join('');
+  sel.value = selectedTipo && tipos.includes(selectedTipo) ? selectedTipo : tipos[0];
+}
+function populateMvCanonico(tipo, selectedCanon){
+  const p = state.premissas;
+  const modelos = Object.keys(p.precos).filter(m=>p.tiposModelo[m]===tipo).sort();
+  const sel = document.getElementById('mvCanonico');
+  sel.innerHTML = modelos.map(m=>`<option value="${m}">${m} (${fmtBRL(p.precos[m])})</option>`).join('');
+  if(selectedCanon && modelos.includes(selectedCanon)) sel.value = selectedCanon;
+}
+function openVeiculoModal(id){
+  editingId = id;
+  const isNew = id===null;
+  const grupoPadrao = grupoAtivo;
+  const tipoPadrao = TIPOS_POR_GRUPO[grupoPadrao][0];
+  const v = isNew ? { id:'v'+Date.now(), placa:'', modelo:'', modeloCanonico:'', tipo:tipoPadrao, grupo:grupoPadrao, unidade:'', ano:new Date().getFullYear(), km:0, costs:{}, anoConfirmado:null } : state.vehicles.find(x=>x.id===id);
+  document.getElementById('modalVeiculoTitle').textContent = isNew ? 'Adicionar veículo' : 'Editar veículo — ' + v.placa;
+  document.getElementById('mvPlaca').value = v.placa;
+  document.getElementById('mvAno').value = v.ano;
+  document.getElementById('mvKm').value = v.km;
+  document.getElementById('mvModelo').value = v.modelo;
+  document.getElementById('mvUnidade').value = v.unidade || '';
+  document.getElementById('mvGrupo').value = v.grupo;
+  populateMvTipo(v.grupo, v.tipo);
+  populateMvCanonico(document.getElementById('mvTipo').value, v.modeloCanonico);
+  renderCostsGrid(v.costs);
+  document.getElementById('btnDeleteVeiculo').style.display = isNew ? 'none' : 'inline-block';
+  window._modalVeiculoDraftCosts = clone(v.costs);
+  document.getElementById('modalVeiculo').classList.add('open');
+  document.getElementById('modalVeiculo').dataset.editingId = isNew ? '' : id;
+}
+document.getElementById('mvGrupo').addEventListener('change', e=>{
+  populateMvTipo(e.target.value, null);
+  populateMvCanonico(document.getElementById('mvTipo').value, null);
+});
+document.getElementById('mvTipo').addEventListener('change', e=>{
+  populateMvCanonico(e.target.value, null);
+});
+function renderCostsGrid(costs){
+  const anos = Object.keys(costs).map(Number).sort((a,b)=>a-b);
+  const grid = document.getElementById('mvCostsGrid');
+  grid.innerHTML = anos.map(a=>`<div class="year-cost-cell"><label>${a}</label><input type="number" step="0.01" data-year="${a}" value="${costs[a]}"></div>`).join('');
+}
+document.getElementById('btnAddVeiculo').addEventListener('click', ()=> openVeiculoModal(null));
+document.getElementById('closeModalVeiculo').addEventListener('click', ()=> document.getElementById('modalVeiculo').classList.remove('open'));
+document.getElementById('tblFrota').addEventListener('click', e=>{
+  const t = e.target.closest('[data-edit-veiculo]');
+  if(!t) return;
+  openVeiculoModal(t.dataset.editVeiculo);
+});
+document.getElementById('btnAddYear').addEventListener('click', ()=>{
+  const anos = Array.from(document.querySelectorAll('#mvCostsGrid input')).map(i=>Number(i.dataset.year));
+  const proximo = anos.length ? Math.max(...anos)+1 : state.premissas.anoAtual;
+  const ano = Number(prompt('Ano do custo de manutenção a adicionar:', proximo));
+  if(!ano) return;
+  const grid = document.getElementById('mvCostsGrid');
+  if(anos.includes(ano)){ alert('Esse ano já está na lista.'); return; }
+  const div = document.createElement('div');
+  div.className = 'year-cost-cell';
+  div.innerHTML = `<label>${ano}</label><input type="number" step="0.01" data-year="${ano}" value="0">`;
+  grid.appendChild(div);
+});
+document.getElementById('btnSaveVeiculo').addEventListener('click', ()=>{
+  const isNew = !document.getElementById('modalVeiculo').dataset.editingId;
+  const placa = document.getElementById('mvPlaca').value.trim().toUpperCase();
+  if(!placa){ alert('Informe a placa.'); return; }
+  const costs = {};
+  document.querySelectorAll('#mvCostsGrid input').forEach(inp=>{ costs[inp.dataset.year] = Number(inp.value)||0; });
+  const payload = {
+    placa,
+    modelo: document.getElementById('mvModelo').value.trim() || placa,
+    modeloCanonico: document.getElementById('mvCanonico').value,
+    tipo: document.getElementById('mvTipo').value,
+    grupo: document.getElementById('mvGrupo').value,
+    unidade: document.getElementById('mvUnidade').value.trim(),
+    ano: Number(document.getElementById('mvAno').value) || new Date().getFullYear(),
+    km: Number(document.getElementById('mvKm').value) || 0,
+    costs
+  };
+  if(isNew){
+    state.vehicles.push({ id:'v'+Date.now(), anoConfirmado:null, ...payload });
+  } else {
+    const id = document.getElementById('modalVeiculo').dataset.editingId;
+    const v = state.vehicles.find(x=>x.id===id);
+    Object.assign(v, payload);
+  }
+  document.getElementById('modalVeiculo').classList.remove('open');
+  onStateChanged();
+});
+document.getElementById('btnDeleteVeiculo').addEventListener('click', ()=>{
+  const id = document.getElementById('modalVeiculo').dataset.editingId;
+  if(!id) return;
+  if(!confirm('Excluir esse veículo da frota?')) return;
+  state.vehicles = state.vehicles.filter(x=>x.id!==id);
+  document.getElementById('modalVeiculo').classList.remove('open');
+  onStateChanged();
+});
+
+// ---------- INIT ----------
+(async function init(){
+  await loadState();
+  renderAll();
+  markSaved();
+  if(firebaseDb && storageAdapter.subscribe){
+    document.getElementById('saveLabel').textContent = 'compartilhado — sincronizado';
+    storageAdapter.subscribe('frota-state', (rawValue)=>{
+      if(suppressNextRemoteUpdate){ suppressNextRemoteUpdate = false; return; }
+      try{
+        const incoming = JSON.parse(rawValue);
+        state = incoming;
+        renderAll();
+        const label = document.getElementById('saveLabel');
+        label.textContent = 'atualizado por outra pessoa agora';
+        setTimeout(()=>{ label.textContent = 'compartilhado — sincronizado'; }, 3000);
+      }catch(e){ console.error('Falha ao processar atualização remota', e); }
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
